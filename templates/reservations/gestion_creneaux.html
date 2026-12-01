@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Gestion des créneaux — FoodBook{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto py-6 space-y-8">
+
+    <!-- En-tête et navigation de l'espace gestionnaire -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-stone-200 pb-5">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-widest text-orange-600">Espace Gestionnaire</p>
+            <h1 class="text-2xl font-bold text-stone-900 mt-1">Créneaux horaires</h1>
+        </div>
+        <div class="flex flex-wrap gap-2 text-sm font-medium">
+            <a href="{% url 'reservations:gestion' %}"
+               class="px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-stone-700 hover:border-orange-500 transition">
+                Réservations
+            </a>
+            <a href="{% url 'reservations:gestion_creneaux' %}"
+               class="px-3.5 py-2 rounded-lg bg-orange-600 text-white">
+                Créneaux
+            </a>
+            <a href="{% url 'reservations:gestion_tables' %}"
+               class="px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-stone-700 hover:border-orange-500 transition">
+                Tables
+            </a>
+            <a href="{% url 'reservations:moderation_avis' %}"
+               class="px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-stone-700 hover:border-orange-500 transition">
+                Modération avis
+            </a>
+        </div>
+    </div>
+
+    <!-- Formulaire d'ajout d'un créneau -->
+    <div class="bg-white border border-stone-200 rounded-2xl p-6 shadow-xs">
+        <h2 class="text-lg font-semibold text-stone-900 mb-4">Ajouter un nouveau créneau</h2>
+
+        {% if form.non_field_errors %}
+            <div class="mb-4 p-3 rounded-lg bg-red-50 text-red-700 text-sm">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <form method="post" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+            {% csrf_token %}
+            <div>
+                <label for="{{ form.heure_debut.id_for_label }}" class="block text-sm font-medium text-stone-700 mb-1">
+                    Heure de début
+                </label>
+                <input type="time" name="heure_debut" id="{{ form.heure_debut.id_for_label }}"
+                       value="{{ form.heure_debut.value|default:'' }}" required
+                       class="w-full rounded-lg border border-stone-300 px-3.5 py-2 text-stone-900 focus:border-orange-500 focus:outline-none">
+                {% for error in form.heure_debut.errors %}
+                    <p class="text-xs text-red-600 mt-1">{{ error }}</p>
+                {% endfor %}
+            </div>
+
+            <div>
+                <label for="{{ form.heure_fin.id_for_label }}" class="block text-sm font-medium text-stone-700 mb-1">
+                    Heure de fin
+                </label>
+                <input type="time" name="heure_fin" id="{{ form.heure_fin.id_for_label }}"
+                       value="{{ form.heure_fin.value|default:'' }}" required
+                       class="w-full rounded-lg border border-stone-300 px-3.5 py-2 text-stone-900 focus:border-orange-500 focus:outline-none">
+                {% for error in form.heure_fin.errors %}
+                    <p class="text-xs text-red-600 mt-1">{{ error }}</p>
+                {% endfor %}
+            </div>
+
+            <button type="submit"
+                    class="w-full py-2.5 px-5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-semibold transition cursor-pointer">
+                + Ajouter le créneau
+            </button>
+        </form>
+    </div>
+
+    <!-- Liste des créneaux existants -->
+    <div class="bg-white border border-stone-200 rounded-2xl overflow-hidden shadow-xs">
+        <div class="px-6 py-4 border-b border-stone-200 flex items-center justify-between">
+            <h2 class="text-base font-semibold text-stone-900">Créneaux configurés ({{ creneaux|length }})</h2>
+        </div>
+
+        {% if creneaux %}
+            <ul class="divide-y divide-stone-200">
+                {% for creneau in creneaux %}
+                    <li class="px-6 py-4 flex items-center justify-between gap-4">
+                        <div>
+                            <span class="font-semibold text-stone-900">{{ creneau }}</span>
+                            <span class="ml-3 text-xs text-stone-500">
+                                {{ creneau.reservations.count }} réservation(s)
+                            </span>
+                        </div>
+
+                        <form method="post" action="{% url 'reservations:supprimer_creneau' creneau.pk %}">
+                            {% csrf_token %}
+                            <button type="submit"
+                                    onclick="return confirm('Supprimer ce créneau horaire ?');"
+                                    class="text-xs font-medium text-red-600 hover:text-red-800 hover:bg-red-50 px-3 py-1.5 rounded-lg transition cursor-pointer">
+                                Supprimer
+                            </button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="px-6 py-8 text-center text-sm text-stone-500">
+                Aucun créneau configuré pour le moment. Utilisez le formulaire ci-dessus pour en créer.
+            </p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

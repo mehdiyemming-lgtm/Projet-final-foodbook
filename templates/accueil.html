@@ -1,0 +1,359 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+
+<section
+    class="relative left-1/2 -mx-[50vw] -my-6 flex min-h-[calc(100vh-4.5rem)] w-screen items-center justify-center bg-cover bg-center bg-no-repeat px-4 text-center text-white"
+    style="background-image: url('{% static 'media/fond.jpg' %}');"
+>
+    <div class="absolute inset-0 bg-black/40"></div>
+
+
+    <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+    <a href="/menu/"
+       class="w-full rounded-full bg-white px-8 py-3 font-semibold text-orange-600 transition hover:bg-stone-100 sm:w-auto">
+        Voir le menu
+    </a>
+
+    {% if user.is_authenticated and user.role == "gestionnaire" or user.is_superuser %}
+        <a href="{% url 'reservations:gestion' %}"
+           class="w-full rounded-full border border-white px-8 py-3 font-semibold transition hover:bg-white hover:text-stone-900 sm:w-auto">
+            Espace Gestionnaire
+        </a>
+    {% else %}
+        <a href="{% url 'reservations:creer' %}"
+           class="w-full rounded-full border border-white px-8 py-3 font-semibold transition hover:bg-white hover:text-orange-600 sm:w-auto">
+            Réserver une table
+        </a>
+    {% endif %}
+</div>
+
+    <div class="relative z-10 max-w-3xl">
+        <h1 class="text-4xl font-extrabold sm:text-5xl md:text-7xl">Bienvenue sur FoodBook</h1>
+
+        <p class="mx-auto mt-4 max-w-xl text-base sm:text-lg md:text-xl">
+            Découvrez notre menu et réservez votre table en quelques clics.
+        </p>
+
+        <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <a href="/menu/"
+               class="w-full rounded-full bg-white px-8 py-3 font-semibold text-orange-600 transition hover:bg-stone-100 sm:w-auto">
+                Voir le menu
+            </a>
+            <a href="{% url 'reservations:creer' %}"
+               class="w-full rounded-full border border-white px-8 py-3 font-semibold transition hover:bg-white hover:text-orange-600 sm:w-auto">
+                Réserver une table
+            </a>
+        </div>
+    </div>
+
+    <a href="#presentation" aria-label="Descendre"
+       class="absolute bottom-6 left-1/2 z-10 -translate-x-1/2 animate-bounce text-3xl text-white">↓</a>
+</section>
+
+
+<section id="presentation"
+         class="grid scroll-mt-20 items-center gap-8 pt-[calc(100vh-4.5rem+3rem)] pb-12 md:grid-cols-2 md:gap-12 md:pb-20">
+
+    <div class="text-center md:text-left">
+        <h2 class="relative inline-block pt-8 text-center">
+            <span class="font-script absolute -top-5 left-1/4 text-3xl text-orange-700 md:text-6xl">Votre</span>
+            <span class="block text-4xl font-semibold uppercase tracking-wide text-stone-900 md:text-5xl">Restaurant</span>
+        </h2>
+
+        <p class="mt-4 text-lg text-center leading-relaxed text-stone-600">
+            {% if infos and infos.presentation %}
+                {{ infos.presentation|linebreaksbr }}
+            {% else %}
+                FoodBook vous accueille dans un cadre chaleureux et soigné, au cœur de Douala, pour partager un repas entre amis,
+                en famille ou entre collègues. Nos plats sont préparés chaque jour avec des produits frais et de saison. Notre chef et
+                son équipe vous proposent une cuisine camerounaise généreuse et authentique : ndolé aux crevettes, poulet DG,
+                poisson braisé, sauce jaune et bien d'autres spécialités qui feront voyager vos papilles. Réservez votre table
+                en quelques clics.
+            {% endif %}
+        </p>
+
+        <a href="/menu/"
+           class="mt-6 inline-block rounded-full bg-orange-600 px-8 py-3 font-semibold text-white transition hover:bg-orange-700">
+            Voir le menu
+        </a>
+    </div>
+
+    <div id="slider" class="relative h-64 overflow-hidden rounded-2xl bg-stone-200 shadow-lg sm:h-80 md:h-96">
+
+        {% for photo in photos %}
+        <img src="{{ photo.image.url }}" alt="{{ photo.legende }}" loading="lazy"
+             class="slide absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 {% if forloop.first %}opacity-100{% else %}opacity-0{% endif %}">
+        {% empty %}
+        <img src="{% static 'media/slide1.jpg' %}" alt="Photo du restaurant" loading="lazy"
+             class="slide absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 opacity-100">
+        <img src="{% static 'media/slide2.jpg' %}" alt="Photo du restaurant" loading="lazy"
+             class="slide absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 opacity-0">
+        <img src="{% static 'media/slide3.jpg' %}" alt="Photo du restaurant" loading="lazy"
+             class="slide absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 opacity-0">
+        <img src="{% static 'media/slide4.jpg' %}" alt="Photo du restaurant" loading="lazy"
+             class="slide absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 opacity-0">
+        {% endfor %}
+
+        <button id="prec" type="button" aria-label="Photo précédente"
+                class="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white/70 px-3 py-1 text-2xl transition hover:bg-white">‹</button>
+        <button id="suiv" type="button" aria-label="Photo suivante"
+                class="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white/70 px-3 py-1 text-2xl transition hover:bg-white">›</button>
+
+        <div id="points" class="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-2"></div>
+    </div>
+</section>
+
+
+<section id="plats" class="scroll-mt-24 py-12 md:py-20">
+
+    <div class="mb-10 text-center">
+        <h2 class="relative inline-block pt-8">
+            <span class="font-script absolute -top-5 left-1/4 text-5xl text-orange-700 md:text-6xl">Nos</span>
+            <span class="block text-4xl font-semibold uppercase tracking-wide text-stone-900 md:text-5xl">Spécialités</span>
+        </h2>
+        <p class="mx-auto mt-4 max-w-xl text-stone-600">
+            Une sélection de nos plats préférés, préparés chaque jour avec des produits frais.
+        </p>
+    </div>
+
+    {% if plats_phares %}
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-8">
+        {% for plat in plats_phares %}
+        <article class="group overflow-hidden rounded-2xl bg-white shadow transition hover:-translate-y-1 hover:shadow-xl">
+            <div class="overflow-hidden">
+                {% if plat.image %}
+                <img src="{{ plat.image.url }}" alt="{{ plat.nom }}" loading="lazy"
+                     class="h-36 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-48 md:h-56">
+                {% else %}
+                <div class="flex h-36 items-center justify-center bg-stone-200 text-sm text-stone-500 sm:h-48 md:h-56">Photo à venir</div>
+                {% endif %}
+            </div>
+
+            <div class="p-3 text-center md:p-5">
+                <h3 class="text-base font-semibold md:text-lg">{{ plat.nom }}</h3>
+                {% if plat.description %}
+                <p class="mt-1 hidden text-sm text-stone-500 sm:block">{{ plat.description|truncatechars:60 }}</p>
+                {% endif %}
+                <p class="mt-2 text-lg font-bold text-orange-600">{{ plat.prix }} FCFA</p>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-8">
+        <article class="group overflow-hidden rounded-2xl bg-white shadow transition hover:-translate-y-1 hover:shadow-xl">
+            <div class="overflow-hidden">
+                <img src="{% static 'media/dg_poulet.jpg' %}" alt="Poulet DG" loading="lazy"
+                     class="h-36 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-48 md:h-56">
+            </div>
+            <div class="p-3 text-center md:p-5">
+                <h3 class="text-base font-semibold md:text-lg">Poulet DG</h3>
+                <p class="mt-2 text-lg font-bold text-orange-600">4 000 FCFA</p>
+            </div>
+        </article>
+
+        <article class="group overflow-hidden rounded-2xl bg-white shadow transition hover:-translate-y-1 hover:shadow-xl">
+            <div class="overflow-hidden">
+                <img src="{% static 'media/eru.jpg' %}" alt="Eru" loading="lazy"
+                     class="h-36 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-48 md:h-56">
+            </div>
+            <div class="p-3 text-center md:p-5">
+                <h3 class="text-base font-semibold md:text-lg">Eru</h3>
+                <p class="mt-2 text-lg font-bold text-orange-600">3 500 FCFA</p>
+            </div>
+        </article>
+
+        <article class="group overflow-hidden rounded-2xl bg-white shadow transition hover:-translate-y-1 hover:shadow-xl">
+            <div class="overflow-hidden">
+                <img src="{% static 'media/ndole.JPG' %}" alt="Ndolé" loading="lazy"
+                     class="h-36 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-48 md:h-56">
+            </div>
+            <div class="p-3 text-center md:p-5">
+                <h3 class="text-base font-semibold md:text-lg">Ndolé</h3>
+                <p class="mt-2 text-lg font-bold text-orange-600">6 500 FCFA</p>
+            </div>
+        </article>
+
+        <article class="group overflow-hidden rounded-2xl bg-white shadow transition hover:-translate-y-1 hover:shadow-xl">
+            <div class="overflow-hidden">
+                <img src="{% static 'media/taro.jpg' %}" alt="Taro" loading="lazy"
+                     class="h-36 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-48 md:h-56">
+            </div>
+            <div class="p-3 text-center md:p-5">
+                <h3 class="text-base font-semibold md:text-lg">Taro</h3>
+                <p class="mt-2 text-lg font-bold text-orange-600">4 000 FCFA</p>
+            </div>
+        </article>
+
+        <article class="group overflow-hidden rounded-2xl bg-white shadow transition hover:-translate-y-1 hover:shadow-xl">
+            <div class="overflow-hidden">
+                <img src="{% static 'media/poisson_braise.jpg' %}" alt="Pizza" loading="lazy"
+                     class="h-36 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-48 md:h-56">
+            </div>
+            <div class="p-3 text-center md:p-5">
+                <h3 class="text-base font-semibold md:text-lg">Pizza</h3>
+                <p class="mt-2 text-lg font-bold text-orange-600">7 500 FCFA</p>
+            </div>
+        </article>
+
+        <article class="group overflow-hidden rounded-2xl bg-white shadow transition hover:-translate-y-1 hover:shadow-xl">
+            <div class="overflow-hidden">
+                <img src="{% static 'media/slide2.jpg' %}" alt="Fried Rice" loading="lazy"
+                     class="h-36 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-48 md:h-56">
+            </div>
+            <div class="p-3 text-center md:p-5">
+                <h3 class="text-base font-semibold md:text-lg">Fried Rice</h3>
+                <p class="mt-2 text-lg font-bold text-orange-600">4 000 FCFA</p>
+            </div>
+        </article>
+    </div>
+    {% endif %}
+
+    <div class="mt-10 text-center">
+        <a href="/menu/"
+           class="inline-block rounded-full border border-orange-600 px-8 py-3 font-semibold text-orange-600 transition hover:bg-orange-600 hover:text-white">
+            Voir toute la carte
+        </a>
+    </div>
+</section>
+
+<section id="avis" class="scroll-mt-24 py-12 md:py-20 border-t border-stone-200/80">
+
+    <!-- En-tête de section -->
+    <div class="mb-12 text-center">
+        <h2 class="relative inline-block pt-8">
+            <span class="font-script absolute -top-5 left-1/4 text-5xl text-orange-700 md:text-6xl">Vos</span>
+            <span class="block text-4xl font-semibold uppercase tracking-wide text-stone-900 md:text-5xl">Avis Clients</span>
+        </h2>
+
+        {% if avis_publies %}
+            <div class="mt-4 inline-flex items-center gap-2 rounded-full bg-amber-50 border border-amber-200 px-4 py-1.5 text-sm font-semibold text-amber-900">
+                <span class="text-amber-500">★★★★★</span>
+                <span>Note moyenne : {{ moyenne_notes|floatformat:1 }}/5</span>
+                <span class="text-stone-400">·</span>
+                <span class="text-stone-600">{{ avis_publies|length }} avis vérifié{{ avis_publies|length|pluralize }}</span>
+            </div>
+        {% else %}
+            <p class="mx-auto mt-4 max-w-xl text-stone-600">
+                Découvrez les retours de nos convives après leur passage chez FoodBook.
+            </p>
+        {% endif %}
+    </div>
+
+    <!-- Grille des avis publiés -->
+    {% if avis_publies %}
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {% for avis in avis_publies %}
+                <article class="flex flex-col justify-between rounded-3xl border border-stone-200 bg-white p-6 shadow-xs transition hover:-translate-y-1 hover:shadow-lg">
+
+                    <div class="space-y-4">
+                        <!-- Étoiles + badge vérifié -->
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1 text-base" aria-label="Note {{ avis.note }} sur 5">
+                                {% for i in "12345" %}
+                                    {% if forloop.counter <= avis.note %}
+                                        <span class="text-amber-500">★</span>
+                                    {% else %}
+                                        <span class="text-stone-300">★</span>
+                                    {% endif %}
+                                {% endfor %}
+                                <span class="ml-1.5 text-xs font-bold text-stone-700">{{ avis.note }}/5</span>
+                            </div>
+
+                            <span class="rounded-full bg-green-50 border border-green-200 px-2.5 py-0.5 text-[11px] font-semibold text-green-700">
+                                Visite vérifiée
+                            </span>
+                        </div>
+
+                        <!-- Commentaire client -->
+                        {% if avis.commentaire %}
+                            <blockquote class="text-sm leading-relaxed text-stone-700">
+                                « {{ avis.commentaire }} »
+                            </blockquote>
+                        {% else %}
+                            <p class="text-sm italic text-stone-400">
+                                Client satisfait (note attribuée sans commentaire).
+                            </p>
+                        {% endif %}
+                    </div>
+
+                    <!-- Auteur et date de visite -->
+                    <div class="mt-6 flex items-center gap-3 border-t border-stone-100 pt-4">
+                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-600 text-sm font-bold uppercase text-white">
+                            {{ avis.reservation.utilisateur.first_name|default:avis.reservation.utilisateur.username|slice:":1" }}
+                        </div>
+                        <div class="min-w-0">
+                            <p class="truncate text-sm font-bold text-stone-900">
+                                {{ avis.reservation.utilisateur.get_full_name|default:avis.reservation.utilisateur.username }}
+                            </p>
+                            <p class="text-xs text-stone-500">
+                                Table réservée le {{ avis.reservation.date|date:"d M Y" }}
+                            </p>
+                        </div>
+                    </div>
+
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="mx-auto max-w-xl rounded-3xl border border-dashed border-stone-300 bg-white px-6 py-12 text-center">
+            <p class="text-base font-semibold text-stone-800">Aucun avis publié pour le moment.</p>
+            <p class="mt-1 text-sm text-stone-500">
+                Réservez votre table, savourez nos plats et soyez le premier à partager votre expérience !
+            </p>
+            <a href="{% url 'reservations:creer' %}"
+               class="mt-5 inline-block rounded-full bg-orange-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-orange-700">
+                Réserver une table
+            </a>
+        </div>
+    {% endif %}
+
+</section>
+
+
+
+<script>
+(function () {
+    const slider = document.getElementById('slider');
+    const slides = slider.querySelectorAll('.slide');
+    const prec = document.getElementById('prec');
+    const suiv = document.getElementById('suiv');
+    const conteneurPoints = document.getElementById('points');
+
+    if (slides.length < 2) {
+        prec.classList.add('hidden');
+        suiv.classList.add('hidden');
+        return;
+    }
+
+    let i = 0, timer;
+    const points = [];
+
+    slides.forEach(function (_, n) {
+        const p = document.createElement('span');
+        p.className = 'h-2.5 w-2.5 rounded-full ' + (n === 0 ? 'bg-white' : 'bg-white/50');
+        conteneurPoints.appendChild(p);
+        points.push(p);
+    });
+
+    function afficher(n) {
+        slides[i].classList.replace('opacity-100', 'opacity-0');
+        points[i].classList.replace('bg-white', 'bg-white/50');
+        i = (n + slides.length) % slides.length;
+        slides[i].classList.replace('opacity-0', 'opacity-100');
+        points[i].classList.replace('bg-white/50', 'bg-white');
+    }
+    function demarrer() { timer = setInterval(function () { afficher(i + 1); }, 4000); }
+    function arreter() { clearInterval(timer); }
+
+    prec.addEventListener('click', function () { arreter(); afficher(i - 1); demarrer(); });
+    suiv.addEventListener('click', function () { arreter(); afficher(i + 1); demarrer(); });
+    slider.addEventListener('mouseenter', arreter);
+    slider.addEventListener('mouseleave', demarrer);
+    demarrer();
+})();
+</script>
+
+{% endblock %}

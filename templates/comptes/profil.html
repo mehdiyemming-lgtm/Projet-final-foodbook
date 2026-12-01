@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Mon profil{% endblock %}
+
+{% block content %}
+<h1>Profil</h1>
+<p>Identifiant : {{ utilisateur.username }}</p>
+<p>Nom complet : {{ utilisateur.get_full_name|default:utilisateur.username }}</p>
+<p>E-mail : {{ utilisateur.email }}</p>
+<p>Rôle : {{ utilisateur.get_role_display }}</p>
+
+{% if utilisateur.role == "gestionnaire" %}
+    <p><strong>Accès gestionnaire activé.</strong></p>
+{% endif %}
+
+<form method="post" action="{% url 'comptes:deconnexion' %}">
+    {% csrf_token %}
+    <button type="submit">Se déconnecter</button>
+</form>
+{% endblock %}

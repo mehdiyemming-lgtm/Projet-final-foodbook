@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Mes réservations — FoodBook{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto py-4 sm:py-6 space-y-8">
+
+    <!-- En-tête + bouton Nouvelle réservation -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-stone-200 pb-6">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-widest text-orange-600">Espace Client</p>
+            <h1 class="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-stone-900">
+                Mes réservations
+            </h1>
+            <p class="mt-1 text-sm text-stone-500">
+                Suivez l'état de vos tables, consultez vos avis et gérez vos réservations en cours.
+            </p>
+        </div>
+
+        <a href="{% url 'reservations:creer' %}"
+           class="inline-flex items-center justify-center rounded-full bg-orange-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-orange-700 transition shrink-0">
+            + Nouvelle réservation
+        </a>
+    </div>
+
+    <!-- Liste des réservations -->
+    {% if reservations %}
+        <div class="space-y-4">
+            {% for resa in reservations %}
+                <article class="rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 shadow-xs hover:shadow-md transition">
+                    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+
+                        <!-- Informations de la réservation -->
+                        <div class="space-y-3">
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <span class="text-xs font-bold uppercase tracking-wider text-stone-400">
+                                    Réservation #{{ resa.pk }}
+                                </span>
+
+                                {% if resa.statut == "confirmee" %}
+                                    <span class="inline-flex items-center rounded-full bg-green-100 px-3 py-0.5 text-xs font-semibold text-green-800">
+                                        {{ resa.get_statut_display }}
+                                    </span>
+                                {% elif resa.statut == "annulee" or resa.statut == "refusee" or resa.statut == "absente" %}
+                                    <span class="inline-flex items-center rounded-full bg-red-100 px-3 py-0.5 text-xs font-semibold text-red-800">
+                                        {{ resa.get_statut_display }}
+                                    </span>
+                                {% else %}
+                                    <span class="inline-flex items-center rounded-full bg-amber-100 px-3 py-0.5 text-xs font-semibold text-amber-800">
+                                        {{ resa.get_statut_display }}
+                                    </span>
+                                {% endif %}
+                            </div>
+
+                            <h2 class="text-lg sm:text-xl font-bold text-stone-900">
+                                {{ resa.date }}
+                                <span class="text-orange-600 font-semibold">({{ resa.creneau }})</span>
+                            </h2>
+
+                            <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-stone-600">
+                                <div>
+                                    <span class="font-medium text-stone-700">Places :</span>
+                                    <strong class="font-semibold text-stone-900">{{ resa.nombre_places }}</strong>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="font-medium text-stone-700">Tables affectées :</span>
+                                    {% for aff in resa.affectations.all %}
+                                        <span class="rounded-md bg-stone-100 border border-stone-200 px-2.5 py-0.5 text-xs font-semibold text-stone-800">
+                                            Table {{ aff.table.numero }} ({{ aff.table.capacite }} places)
+                                        </span>
+                                    {% empty %}
+                                        <span class="rounded-md bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-medium text-amber-700">
+                                            En attente d'affectation
+                                        </span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            {% if resa.avis %}
+                                <p class="text-sm text-stone-700 bg-stone-50 border border-stone-200/80 rounded-xl px-3.5 py-2 inline-block">
+                                    Votre avis : <strong class="font-semibold text-stone-900">{{ resa.avis.note }}/5</strong>
+                                    <span class="text-stone-500">— {{ resa.avis.get_statut_display }}</span>
+                                </p>
+                            {% endif %}
+                        </div>
+
+                        <!-- Actions disponibles -->
+                        <div class="flex flex-wrap items-center gap-2.5 pt-3 lg:pt-0 border-t lg:border-t-0 border-stone-100 shrink-0">
+                            {% if not resa.avis and resa.statut == "confirmee" %}
+                                <a href="{% url 'reservations:laisser_avis' resa.pk %}"
+                                   class="inline-flex items-center justify-center rounded-xl border border-orange-200 bg-orange-50 px-4 py-2 text-xs sm:text-sm font-semibold text-orange-700 hover:bg-orange-100 transition">
+                                    Laisser un avis
+                                </a>
+                            {% endif %}
+
+                            {% if resa.statut != "annulee" and resa.statut != "refusee" %}
+                                <form method="post" action="{% url 'reservations:annuler' resa.pk %}" class="inline">
+                                    {% csrf_token %}
+                                    <button type="submit"
+                                            class="inline-flex items-center justify-center rounded-xl border border-red-200 bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-red-600 hover:bg-red-50 transition cursor-pointer">
+                                        Annuler
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </div>
+
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="rounded-3xl border border-dashed border-stone-300 bg-white px-6 py-14 text-center">
+            <p class="text-base font-semibold text-stone-800">Vous n'avez aucune réservation pour le moment.</p>
+            <p class="mt-1 text-sm text-stone-500">
+                Réservez dès maintenant votre table sur FoodBook en quelques clics.
+            </p>
+            <a href="{% url 'reservations:creer' %}"
+               class="mt-5 inline-flex items-center justify-center rounded-full bg-orange-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-orange-700 transition">
+                Réserver une table
+            </a>
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

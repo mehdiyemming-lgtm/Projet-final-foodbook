@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block title %}Réservation #{{ reservation.pk }} — Gestion FoodBook{% endblock %}
+
+{% block content %}
+{% with f_statut=form_statut f_affectation=form_affectation cap_affectee=capacite_affectee|default:0 %}
+<div class="max-w-5xl mx-auto py-6 space-y-8">
+
+    <!-- Lien retour -->
+    <div class="flex items-center justify-between">
+        <a href="{% url 'reservations:gestion' %}"
+           class="inline-flex items-center gap-1.5 text-sm font-medium text-stone-600 hover:text-orange-600 transition">
+            <span>← Retour à la liste des réservations</span>
+        </a>
+        <span class="text-xs font-medium text-stone-400">
+            Créée le {{ reservation.date_creation|date:"d/m/Y à H:i"|default:reservation.date }}
+        </span>
+    </div>
+
+    <!-- En-tête sombre + navigation gestionnaire -->
+    <div class="relative overflow-hidden rounded-3xl bg-stone-900 px-6 py-8 text-white shadow-lg sm:px-10">
+        <div class="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
+            <div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <span class="inline-flex items-center rounded-full bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-400 border border-amber-500/20">
+                        Détail réservation
+                    </span>
+
+                    {% if reservation.statut == "confirmee" %}
+                        <span class="inline-flex items-center rounded-full bg-green-500/20 px-3 py-1 text-xs font-semibold text-green-300 border border-green-500/30">
+                            {{ reservation.get_statut_display }}
+                        </span>
+                    {% elif reservation.statut == "refusee" or reservation.statut == "annulee" %}
+                        <span class="inline-flex items-center rounded-full bg-red-500/20 px-3 py-1 text-xs font-semibold text-red-300 border border-red-500/30">
+                            {{ reservation.get_statut_display }}
+                        </span>
+                    {% else %}
+                        <span class="inline-flex items-center rounded-full bg-stone-700 px-3 py-1 text-xs font-semibold text-stone-200">
+                            {{ reservation.get_statut_display }}
+                        </span>
+                    {% endif %}
+                </div>
+
+                <h1 class="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
+                    Réservation #{{ reservation.pk }}
+                </h1>
+                <p class="mt-1 text-sm text-stone-400">
+                    Gérez le statut de la demande et l'affectation des tables en salle.
+                </p>
+            </div>
+
+            <nav aria-label="Navigation gestionnaire" class="flex flex-wrap gap-2.5 text-sm font-medium">
+                <a href="{% url 'reservations:gestion' %}"
+                   class="rounded-xl bg-orange-600 px-4 py-2.5 text-white shadow-sm">
+                    Réservations
+                </a>
+                <a href="{% url 'reservations:gestion_creneaux' %}"
+                   class="rounded-xl bg-stone-800 px-4 py-2.5 text-stone-200 hover:bg-stone-700 transition">
+                    Créneaux
+                </a>
+                <a href="{% url 'reservations:gestion_tables' %}"
+                   class="rounded-xl bg-stone-800 px-4 py-2.5 text-stone-200 hover:bg-stone-700 transition">
+                    Tables
+                </a>
+                <a href="{% url 'reservations:moderation_avis' %}"
+                   class="rounded-xl bg-stone-800 px-4 py-2.5 text-stone-200 hover:bg-stone-700 transition">
+                    Modération avis
+                </a>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Informations clés (4 cartes métriques) -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
+            <p class="text-xs font-semibold uppercase tracking-wider text-stone-400">Client</p>
+            <p class="mt-1.5 text-base font-bold text-stone-900">
+                {{ reservation.utilisateur.get_full_name|default:reservation.utilisateur.username }}
+            </p>
+            {% if reservation.utilisateur.email %}
+                <p class="mt-0.5 truncate text-xs text-stone-500">{{ reservation.utilisateur.email }}</p>
+            {% endif %}
+        </div>
+
+        <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
+            <p class="text-xs font-semibold uppercase tracking-wider text-stone-400">Date & Créneau</p>
+            <p class="mt-1.5 text-base font-bold text-stone-900">{{ reservation.date|date:"d F Y" }}</p>
+            <p class="mt-0.5 text-xs font-medium text-orange-600">{{ reservation.creneau }}</p>
+        </div>
+
+        <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
+            <p class="text-xs font-semibold uppercase tracking-wider text-stone-400">Places demandées</p>
+            <p class="mt-1.5 text-2xl font-bold text-stone-900">
+                {{ reservation.nombre_places }}
+                <span class="text-sm font-normal text-stone-500">place{{ reservation.nombre_places|pluralize }}</span>
+            </p>
+        </div>
+
+        <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
+            <div class="flex items-center justify-between">
+                <p class="text-xs font-semibold uppercase tracking-wider text-stone-400">Capacité affectée</p>
+                {% if cap_affectee >= reservation.nombre_places %}
+                    <span class="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-700">Complet</span>
+                {% endif %}
+            </div>
+            <p class="mt-1.5 text-2xl font-bold {% if cap_affectee >= reservation.nombre_places %}text-green-600{% else %}text-amber-600{% endif %}">
+                {{ cap_affectee }}
+                <span class="text-sm font-normal text-stone-500">/ {{ reservation.nombre_places }} places</span>
+            </p>
+        </div>
+    </div>
+
+    {% if reservation.commentaire %}
+    <div class="rounded-2xl border border-amber-200 bg-amber-50/60 px-5 py-4">
+        <p class="text-xs font-semibold uppercase tracking-wider text-amber-700">Note du client</p>
+        <p class="mt-1 text-sm text-stone-700">{{ reservation.commentaire }}</p>
+    </div>
+    {% endif %}
+
+    <!-- Grille d'actions : Statut + Affectation des tables -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+
+        <!-- Bloc 1 : Modifier le statut -->
+        <section class="rounded-3xl border border-stone-200 bg-white p-6 shadow-xs space-y-5">
+            <div class="border-b border-stone-100 pb-4">
+                <h2 class="text-lg font-bold text-stone-900">Modifier le statut</h2>
+                <p class="mt-0.5 text-xs text-stone-500">
+                    Mettez à jour l'état de la réservation (confirmée, refusée, annulée ou absente).
+                </p>
+            </div>
+
+            <form method="post" class="space-y-4">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="changer_statut">
+
+                {% if f_statut.non_field_errors %}
+                    <div class="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
+                        {{ f_statut.non_field_errors|striptags }}
+                    </div>
+                {% endif %}
+
+                <div>
+                    <label for="{{ f_statut.statut.id_for_label }}" class="block text-sm font-semibold text-stone-700 mb-1.5">
+                        {{ f_statut.statut.label|default:"Nouveau statut" }}
+                    </label>
+                    <select name="{{ f_statut.statut.html_name }}"
+                            id="{{ f_statut.statut.id_for_label }}"
+                            class="w-full rounded-xl border border-stone-300 bg-stone-50 px-4 py-2.5 text-sm font-medium text-stone-900 focus:border-orange-500 focus:bg-white focus:outline-none">
+                        {% for valeur, libelle in f_statut.fields.statut.choices %}
+                            <option value="{{ valeur }}" {% if f_statut.statut.value|stringformat:"s" == valeur|stringformat:"s" %}selected{% endif %}>
+                                {{ libelle }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {% if f_statut.statut.errors %}
+                        <p class="mt-1 text-xs text-red-600">{{ f_statut.statut.errors|striptags }}</p>
+                    {% endif %}
+                </div>
+
+                <button type="submit"
+                        class="w-full sm:w-auto rounded-xl bg-stone-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-stone-800 transition cursor-pointer">
+                    Mettre à jour le statut
+                </button>
+            </form>
+        </section>
+
+        <!-- Bloc 2 : Tables affectées & Affecter une table -->
+        <section class="rounded-3xl border border-stone-200 bg-white p-6 shadow-xs space-y-6">
+            <div class="border-b border-stone-100 pb-4">
+                <h2 class="text-lg font-bold text-stone-900">Tables affectées</h2>
+                <p class="mt-0.5 text-xs text-stone-500">
+                    Attribuez une ou plusieurs tables disponibles pour couvrir les {{ reservation.nombre_places }} places.
+                </p>
+            </div>
+
+            <!-- Liste des tables déjà affectées -->
+            {% with liste_affectations=affectations|default:reservation.affectations.all %}
+                {% if liste_affectations %}
+                    <ul class="space-y-2.5">
+                        {% for aff in liste_affectations %}
+                            <li class="flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-stone-50 px-4 py-3">
+                                <div>
+                                    <p class="text-sm font-bold text-stone-900">Table {{ aff.table.numero }}</p>
+                                    <p class="text-xs text-stone-500">{{ aff.table.capacite }} place{{ aff.table.capacite|pluralize }}</p>
+                                </div>
+
+                                <form method="post" action="{% url 'reservations:retirer_affectation' aff.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit"
+                                            class="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 transition cursor-pointer">
+                                        Retirer
+                                    </button>
+                                </form>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <div class="rounded-xl border border-dashed border-stone-300 bg-stone-50/70 px-4 py-4 text-center text-sm text-stone-500">
+                        Aucune table affectée pour le moment.
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <!-- Formulaire : Affecter une table -->
+            <form method="post" class="space-y-4 border-t border-stone-100 pt-5">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="affecter_table">
+
+                {% if f_affectation.non_field_errors %}
+                    <div class="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
+                        {{ f_affectation.non_field_errors|striptags }}
+                    </div>
+                {% endif %}
+
+                <div>
+                    <label for="{{ f_affectation.table.id_for_label }}" class="block text-sm font-semibold text-stone-700 mb-1.5">
+                        {{ f_affectation.table.label|default:"Table à affecter" }}
+                    </label>
+                    <select name="{{ f_affectation.table.html_name }}"
+                            id="{{ f_affectation.table.id_for_label }}"
+                            class="w-full rounded-xl border border-stone-300 bg-stone-50 px-4 py-2.5 text-sm font-medium text-stone-900 focus:border-orange-500 focus:bg-white focus:outline-none">
+                        {% for valeur, libelle in f_affectation.fields.table.choices %}
+                            <option value="{{ valeur }}" {% if f_affectation.table.value|stringformat:"s" == valeur|stringformat:"s" %}selected{% endif %}>
+                                {{ libelle }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                    {% if f_affectation.table.errors %}
+                        <p class="mt-1 text-xs text-red-600">{{ f_affectation.table.errors|striptags }}</p>
+                    {% endif %}
+                </div>
+
+                <button type="submit"
+                        class="w-full sm:w-auto rounded-xl bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-orange-700 transition cursor-pointer">
+                    Affecter la table
+                </button>
+            </form>
+        </section>
+
+    </div>
+
+</div>
+{% endwith %}
+{% endblock %}

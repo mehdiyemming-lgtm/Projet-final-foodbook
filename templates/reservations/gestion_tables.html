@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Gestion des tables — FoodBook{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto py-6 space-y-8">
+
+    <!-- En-tête et navigation de l'espace gestionnaire -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-stone-200 pb-5">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-widest text-orange-600">Espace Gestionnaire</p>
+            <h1 class="text-2xl font-bold text-stone-900 mt-1">Tables du restaurant</h1>
+        </div>
+        <div class="flex flex-wrap gap-2 text-sm font-medium">
+            <a href="{% url 'reservations:gestion' %}"
+               class="px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-stone-700 hover:border-orange-500 transition">
+                Réservations
+            </a>
+            <a href="{% url 'reservations:gestion_creneaux' %}"
+               class="px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-stone-700 hover:border-orange-500 transition">
+                Créneaux
+            </a>
+            <a href="{% url 'reservations:gestion_tables' %}"
+               class="px-3.5 py-2 rounded-lg bg-orange-600 text-white">
+                Tables
+            </a>
+            <a href="{% url 'reservations:moderation_avis' %}"
+               class="px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-stone-700 hover:border-orange-500 transition">
+                Modération avis
+            </a>
+        </div>
+    </div>
+
+    <!-- Formulaire d'ajout d'une table -->
+    <div class="bg-white border border-stone-200 rounded-2xl p-6 shadow-xs">
+        <h2 class="text-lg font-semibold text-stone-900 mb-4">Ajouter une table</h2>
+
+        {% if form.non_field_errors %}
+            <div class="mb-4 p-3 rounded-lg bg-red-50 text-red-700 text-sm">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <form method="post" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+            {% csrf_token %}
+            <div>
+                <label for="{{ form.numero.id_for_label }}" class="block text-sm font-medium text-stone-700 mb-1">
+                    Numéro de table
+                </label>
+                <input type="text" name="numero" id="{{ form.numero.id_for_label }}"
+                       value="{{ form.numero.value|default:'' }}" placeholder="Ex: T01" required
+                       class="w-full rounded-lg border border-stone-300 px-3.5 py-2 text-stone-900 focus:border-orange-500 focus:outline-none">
+                {% for error in form.numero.errors %}
+                    <p class="text-xs text-red-600 mt-1">{{ error }}</p>
+                {% endfor %}
+            </div>
+
+            <div>
+                <label for="{{ form.capacite.id_for_label }}" class="block text-sm font-medium text-stone-700 mb-1">
+                    Capacité (places)
+                </label>
+                <input type="number" min="1" name="capacite" id="{{ form.capacite.id_for_label }}"
+                       value="{{ form.capacite.value|default:'' }}" placeholder="Ex: 4" required
+                       class="w-full rounded-lg border border-stone-300 px-3.5 py-2 text-stone-900 focus:border-orange-500 focus:outline-none">
+                {% for error in form.capacite.errors %}
+                    <p class="text-xs text-red-600 mt-1">{{ error }}</p>
+                {% endfor %}
+            </div>
+
+            <button type="submit"
+                    class="w-full py-2.5 px-5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-semibold transition cursor-pointer">
+                + Ajouter la table
+            </button>
+        </form>
+    </div>
+
+    <!-- Liste des tables existantes -->
+    <div class="bg-white border border-stone-200 rounded-2xl overflow-hidden shadow-xs">
+        <div class="px-6 py-4 border-b border-stone-200">
+            <h2 class="text-base font-semibold text-stone-900">Tables enregistrées ({{ tables|length }})</h2>
+        </div>
+
+        {% if tables %}
+            <ul class="divide-y divide-stone-200">
+                {% for table in tables %}
+                    <li class="px-6 py-4 flex items-center justify-between gap-4">
+                        <div>
+                            <span class="font-semibold text-stone-900">{{ table }}</span>
+                            <span class="ml-3 text-xs text-stone-500">{{ table.capacite }} place(s)</span>
+                        </div>
+                        <form method="post" action="{% url 'reservations:supprimer_table' table.pk %}">
+                            {% csrf_token %}
+                            <button type="submit"
+                                    onclick="return confirm('Supprimer cette table ?');"
+                                    class="text-xs font-medium text-red-600 hover:text-red-800 hover:bg-red-50 px-3 py-1.5 rounded-lg transition cursor-pointer">
+                                Supprimer
+                            </button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="px-6 py-8 text-center text-sm text-stone-500">
+                Aucune table enregistrée pour le moment.
+            </p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

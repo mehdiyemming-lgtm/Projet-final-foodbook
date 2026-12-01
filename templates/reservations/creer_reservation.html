@@ -1,0 +1,488 @@
+{% extends "base.html" %}
+
+{% block title %}Réserver une table — FoodBook{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-orange-200 text-slate-100 py-10 px-4">
+    <div class="max-w-3xl mx-auto">
+
+        <!-- En-tête restaurant -->
+        <header class="text-center pb-6 border-b border-slate-800/90">
+            <h1 class="text-2xl sm:text-3xl font-serif tracking-wide text-amber-400">
+                FoodBook
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                Douala · Réservation en ligne
+            </p>
+            <div class="mt-3">
+                <a href="{% url 'reservations:mes_reservations' %}" class="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-amber-400 transition">
+                    <span>←</span>
+                    <span>Voir mes réservations</span>
+                </a>
+            </div>
+        </header>
+
+        <!-- Stepper 3 étapes -->
+        <nav aria-label="Étapes de réservation" class="my-8">
+            <div class="flex items-center justify-between max-w-xl mx-auto">
+                <!-- Étape 1 -->
+                <div class="flex flex-col items-center text-center">
+                    <div id="step-circle-1" class="w-8 h-8 rounded-full bg-amber-500 text-slate-950 font-bold text-sm flex items-center justify-center shadow-md shadow-amber-500/20 transition">
+                        1
+                    </div>
+                    <span id="step-label-1" class="mt-2 text-xs font-medium text-amber-400">
+                        Date &amp; heure
+                    </span>
+                </div>
+
+                <div id="step-line-1" class="flex-1 h-0.5 bg-slate-800 mx-3 -mt-5 transition-colors"></div>
+
+                <!-- Étape 2 -->
+                <div class="flex flex-col items-center text-center">
+                    <div id="step-circle-2" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 font-semibold text-sm flex items-center justify-center transition">
+                        2
+                    </div>
+                    <span id="step-label-2" class="mt-2 text-xs font-medium text-slate-500">
+                        Vos coordonnées
+                    </span>
+                </div>
+
+                <div id="step-line-2" class="flex-1 h-0.5 bg-slate-800 mx-3 -mt-5 transition-colors"></div>
+
+                <!-- Étape 3 -->
+                <div class="flex flex-col items-center text-center">
+                    <div id="step-circle-3" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 font-semibold text-sm flex items-center justify-center transition">
+                        3
+                    </div>
+                    <span id="step-label-3" class="mt-2 text-xs font-medium text-slate-500">
+                        Confirmation
+                    </span>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Messages / Erreurs Django -->
+        {% if messages %}
+            <div class="max-w-2xl mx-auto mb-6 space-y-2">
+                {% for message in messages %}
+                    <div class="p-3.5 rounded-xl border text-sm {% if message.tags == 'error' %}bg-red-950/60 border-red-800 text-red-200{% else %}bg-emerald-950/60 border-emerald-800 text-emerald-200{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if form.errors %}
+            <div class="max-w-2xl mx-auto mb-6 p-4 rounded-xl bg-red-950/60 border border-red-800/80 text-sm text-red-200">
+                <p class="font-semibold mb-1">Veuillez vérifier les informations saisies :</p>
+                {{ form.non_field_errors }}
+                {% for field in form %}
+                    {% for error in field.errors %}
+                        <p>• <strong>{{ field.label }} :</strong> {{ error }}</p>
+                    {% endfor %}
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <!-- Formulaire principal -->
+        <form id="booking-wizard" method="post" action="" class="max-w-2xl mx-auto bg-[#121722] border border-slate-800/90 rounded-2xl p-6 sm:p-8 shadow-2xl">
+            {% csrf_token %}
+
+            <!-- Champs synchronisés avec ReservationCreateForm -->
+            <input type="hidden" name="nombre_places" id="id_nombre_places" value="{{ form.nombre_places.value|default:'2' }}">
+            <input type="hidden" name="date" id="id_date" value="{{ form.date.value|default:jours.0|date:'Y-m-d' }}">
+            <input type="hidden" name="creneau" id="id_creneau" value="{{ form.creneau.value|default:'' }}">
+
+            <!-- =========================================================
+                 ÉTAPE 1 : DATE & HEURE
+            ========================================================== -->
+            <section id="wizard-step-1" class="space-y-7">
+                <h2 class="text-2xl font-serif text-white">
+                    Réserver une table
+                </h2>
+
+                <!-- Nombre de personnes -->
+                <div>
+                    <label class="flex items-center gap-2 text-sm text-slate-300 mb-3">
+                        <span class="text-slate-400">👥</span>
+                        <span>Combien serez-vous ?</span>
+                    </label>
+                    <div class="grid grid-cols-5 gap-2.5">
+                        {% for n in "123456789" %}
+                            <button
+                                type="button"
+                                data-places="{{ n }}"
+                                onclick="selectPlaces('{{ n }}', this)"
+                                class="places-card py-3 rounded-xl border text-sm font-semibold transition cursor-pointer {% if form.nombre_places.value|stringformat:'s' == n or not form.nombre_places.value and n == '2' %}border-amber-500 bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/40{% else %}border-slate-800 bg-[#0d111a] text-slate-300 hover:border-slate-600{% endif %}"
+                            >
+                                {{ n }}{% if n == "9" %}+{% endif %}
+                            </button>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Sélection du jour -->
+                <div>
+                    <label class="flex items-center gap-2 text-sm text-slate-300 mb-3">
+                        <span class="text-slate-400">📅</span>
+                        <span>Quel jour ?</span>
+                    </label>
+                    <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+                        {% for jour in jours %}
+                            {% with iso_date=jour|date:'Y-m-d' %}
+                            <button
+                                type="button"
+                                data-date="{{ iso_date }}"
+                                data-short-label="{% if forloop.first %}Auj. {{ jour|date:'d M' }}{% elif forloop.counter == 2 %}Dem. {{ jour|date:'d M' }}{% else %}{{ jour|date:'D d M' }}{% endif %}"
+                                data-full-label="{{ jour|date:'l d F Y' }}"
+                                onclick="selectDate('{{ iso_date }}', this)"
+                                class="date-card p-3 rounded-xl border text-center transition cursor-pointer {% if form.date.value|stringformat:'s' == iso_date or not form.date.value and forloop.first %}border-amber-500 bg-amber-500/15 text-amber-200 ring-1 ring-amber-500/40{% else %}border-slate-800 bg-[#0d111a] text-slate-300 hover:border-slate-600{% endif %}"
+                            >
+                                <span class="block text-[11px] uppercase tracking-wider text-slate-400">
+                                    {% if forloop.first %}Auj.{% elif forloop.counter == 2 %}Demain{% else %}{{ jour|date:"D" }}{% endif %}
+                                </span>
+                                <span class="block text-lg font-bold text-white mt-0.5">
+                                    {{ jour|date:"d" }}
+                                </span>
+                                <span class="block text-[11px] text-slate-400">
+                                    {{ jour|date:"M" }}
+                                </span>
+                            </button>
+                            {% endwith %}
+                        {% endfor %}
+                    </div>
+                    <p id="selected-date-caption" class="text-xs text-slate-400 mt-2.5">
+                        {{ jours.0|date:"l d F Y" }}
+                    </p>
+                </div>
+
+                <!-- Sélection du créneau -->
+                <div>
+                    <label class="flex items-center gap-2 text-sm text-slate-300 mb-3">
+                        <span class="text-slate-400">🕒</span>
+                        <span>À quelle heure ?</span>
+                    </label>
+
+                    {% if creneaux %}
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                            {% for creneau in creneaux %}
+                                <button
+                                    type="button"
+                                    data-creneau="{{ creneau.pk }}"
+                                    data-creneau-text="{{ creneau }}"
+                                    onclick="selectCreneau('{{ creneau.pk }}', '{{ creneau }}', this)"
+                                    class="creneau-card py-2.5 px-3.5 rounded-xl border text-sm font-medium transition cursor-pointer {% if form.creneau.value|stringformat:'s' == creneau.pk|stringformat:'s' %}border-amber-500 bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/40{% else %}border-slate-800 bg-[#0d111a] text-slate-300 hover:border-slate-600{% endif %}"
+                                >
+                                    {{ creneau }}
+                                </button>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="p-4 rounded-xl bg-amber-950/30 border border-amber-800/50 text-sm text-amber-300">
+                            Aucun créneau disponible pour le moment.
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="pt-2">
+                    <button
+                        type="button"
+                        onclick="goStep(2)"
+                        class="w-full py-3.5 px-5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition cursor-pointer shadow-lg shadow-amber-500/15"
+                    >
+                        Continuer
+                    </button>
+                </div>
+            </section>
+
+            <!-- =========================================================
+                 ÉTAPE 2 : VOS COORDONNÉES
+            ========================================================== -->
+            <section id="wizard-step-2" class="hidden space-y-6">
+                <!-- Bandeau de rappel + bouton Modifier -->
+                <div class="flex items-center justify-between gap-3 bg-[#1a2232] border border-slate-700/70 rounded-xl px-4 py-3">
+                    <span id="banner-summary" class="text-xs sm:text-sm font-medium text-amber-300">
+                        —
+                    </span>
+                    <button
+                        type="button"
+                        onclick="goStep(1)"
+                        class="text-xs font-semibold text-amber-400 hover:text-amber-300 underline underline-offset-4 cursor-pointer shrink-0"
+                    >
+                        Modifier
+                    </button>
+                </div>
+
+                <h2 class="text-2xl font-serif text-white">
+                    À quel nom ?
+                </h2>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="id_prenom" class="block text-xs font-medium text-slate-300 mb-1.5">
+                            Prénom *
+                        </label>
+                        <input
+                            type="text"
+                            name="prenom"
+                            id="id_prenom"
+                            value="{{ request.user.first_name }}"
+                            placeholder="Votre prénom"
+                            required
+                            class="w-full rounded-xl bg-[#0d111a] border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                        >
+                    </div>
+
+                    <div>
+                        <label for="id_nom" class="block text-xs font-medium text-slate-300 mb-1.5">
+                            Nom *
+                        </label>
+                        <input
+                            type="text"
+                            name="nom"
+                            id="id_nom"
+                            value="{{ request.user.last_name }}"
+                            placeholder="Votre nom"
+                            required
+                            class="w-full rounded-xl bg-[#0d111a] border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                        >
+                    </div>
+                </div>
+
+                <div>
+                    <label for="id_telephone" class="block text-xs font-medium text-slate-300 mb-1.5">
+                        Téléphone * <span class="text-slate-500 font-normal">(confirmation et rappel)</span>
+                    </label>
+                    <input
+                        type="tel"
+                        name="telephone"
+                        id="id_telephone"
+                        placeholder="Ex. : +237 6XX XX XX XX"
+                        required
+                        class="w-full rounded-xl bg-[#0d111a] border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                    >
+                </div>
+
+                <div>
+                    <label for="id_email" class="block text-xs font-medium text-slate-300 mb-1.5">
+                        Email <span class="text-slate-500 font-normal">(confirmation écrite)</span>
+                    </label>
+                    <input
+                        type="email"
+                        name="email"
+                        id="id_email"
+                        value="{{ request.user.email }}"
+                        class="w-full rounded-xl bg-[#0d111a] border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                    >
+                </div>
+
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    Vos coordonnées servent uniquement au suivi et à la confirmation de votre réservation sur FoodBook.
+                </p>
+
+                <div class="flex items-center gap-3 pt-2">
+                    <button
+                        type="button"
+                        onclick="goStep(1)"
+                        class="w-1/3 py-3 px-4 rounded-xl bg-[#0d111a] hover:bg-slate-800 border border-slate-700 text-sm font-medium text-slate-200 transition cursor-pointer"
+                    >
+                        ← Retour
+                    </button>
+                    <button
+                        type="button"
+                        onclick="goStep(3)"
+                        class="w-2/3 py-3 px-5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition cursor-pointer"
+                    >
+                        Vérifier ma réservation
+                    </button>
+                </div>
+            </section>
+
+            <!-- =========================================================
+                 ÉTAPE 3 : CONFIRMATION
+            ========================================================== -->
+            <section id="wizard-step-3" class="hidden space-y-6">
+                <h2 class="text-2xl font-serif text-white">
+                    Vérifiez, puis confirmez
+                </h2>
+
+                <!-- Tableau récapitulatif -->
+                <div class="rounded-xl border border-slate-800 bg-[#0d111a] divide-y divide-slate-800/80 text-sm">
+                    <div class="flex items-center justify-between px-4 py-3">
+                        <span class="text-slate-400">Restaurant</span>
+                        <span class="font-medium text-white">FoodBook</span>
+                    </div>
+                    <div class="flex items-center justify-between px-4 py-3">
+                        <span class="text-slate-400">Date</span>
+                        <span id="confirm-date" class="font-medium text-white">—</span>
+                    </div>
+                    <div class="flex items-center justify-between px-4 py-3">
+                        <span class="text-slate-400">Créneau</span>
+                        <span id="confirm-creneau" class="font-medium text-white">—</span>
+                    </div>
+                    <div class="flex items-center justify-between px-4 py-3">
+                        <span class="text-slate-400">Couverts</span>
+                        <span id="confirm-places" class="font-medium text-white">—</span>
+                    </div>
+                    <div class="flex items-center justify-between px-4 py-3">
+                        <span class="text-slate-400">Nom</span>
+                        <span id="confirm-nom" class="font-medium text-white">—</span>
+                    </div>
+                    <div class="flex items-center justify-between px-4 py-3">
+                        <span class="text-slate-400">Téléphone</span>
+                        <span id="confirm-telephone" class="font-medium text-white">—</span>
+                    </div>
+                    <div class="flex items-center justify-between px-4 py-3">
+                        <span class="text-slate-400">Email</span>
+                        <span id="confirm-email" class="font-medium text-white">—</span>
+                    </div>
+                </div>
+
+                <!-- Politique d'annulation -->
+                <div class="rounded-xl border border-slate-800 bg-[#171e2c] p-4 space-y-3">
+                    <p class="text-xs font-semibold text-amber-300 uppercase tracking-wider">
+                        Politique d'annulation
+                    </p>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Merci de nous prévenir à l'avance en cas d'empêchement ou de retard afin que nous puissions libérer la table pour d'autres convives.
+                    </p>
+                    <label class="flex items-start gap-2.5 text-xs text-slate-200 cursor-pointer pt-1">
+                        <input
+                            type="checkbox"
+                            id="id_accept_policy"
+                            required
+                            class="mt-0.5 rounded border-slate-600 bg-slate-900 text-amber-500 focus:ring-amber-500"
+                        >
+                        <span>J'ai lu et j'accepte la politique de réservation et d'annulation *</span>
+                    </label>
+                </div>
+
+                <div class="flex items-center gap-3 pt-1">
+                    <button
+                        type="button"
+                        onclick="goStep(2)"
+                        class="w-1/3 py-3 px-4 rounded-xl bg-[#0d111a] hover:bg-slate-800 border border-slate-700 text-sm font-medium text-slate-200 transition cursor-pointer"
+                    >
+                        ← Modifier
+                    </button>
+                    <button
+                        type="submit"
+                        class="w-2/3 py-3.5 px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition cursor-pointer shadow-lg shadow-emerald-500/15"
+                    >
+                        Confirmer ma réservation
+                    </button>
+                </div>
+            </section>
+        </form>
+    </div>
+</div>
+
+<script>
+let currentShortDate = "{{ jours.0|date:'D d M' }}";
+let currentFullDate = "{{ jours.0|date:'l d F Y' }}";
+let currentCreneauText = "";
+
+function setActiveCard(selector, activeEl) {
+    document.querySelectorAll(selector).forEach(el => {
+        el.classList.remove("border-amber-500", "bg-amber-500/15", "text-amber-300", "text-amber-200", "ring-1", "ring-amber-500/40");
+        el.classList.add("border-slate-800", "bg-[#0d111a]", "text-slate-300");
+    });
+    activeEl.classList.remove("border-slate-800", "bg-[#0d111a]", "text-slate-300");
+    activeEl.classList.add("border-amber-500", "bg-amber-500/15", "text-amber-300", "ring-1", "ring-amber-500/40");
+}
+
+function selectPlaces(val, el) {
+    document.getElementById("id_nombre_places").value = val;
+    setActiveCard(".places-card", el);
+}
+
+function selectDate(isoDate, el) {
+    document.getElementById("id_date").value = isoDate;
+    currentShortDate = el.dataset.shortLabel;
+    currentFullDate = el.dataset.fullLabel;
+    document.getElementById("selected-date-caption").textContent = currentFullDate;
+    setActiveCard(".date-card", el);
+}
+
+function selectCreneau(id, text, el) {
+    document.getElementById("id_creneau").value = id;
+    currentCreneauText = text;
+    setActiveCard(".creneau-card", el);
+}
+
+function goStep(stepNumber) {
+    if (stepNumber === 2) {
+        const creneauVal = document.getElementById("id_creneau").value;
+        if (!creneauVal) {
+            alert("Veuillez choisir un créneau horaire avant de continuer.");
+            return;
+        }
+    }
+
+    if (stepNumber === 3) {
+        const prenom = document.getElementById("id_prenom").value.trim();
+        const nom = document.getElementById("id_nom").value.trim();
+        const tel = document.getElementById("id_telephone").value.trim();
+        if (!prenom || !nom || !tel) {
+            alert("Veuillez remplir votre prénom, votre nom et votre numéro de téléphone.");
+            return;
+        }
+    }
+
+    [1, 2, 3].forEach(idx => {
+        const panel = document.getElementById("wizard-step-" + idx);
+        const circle = document.getElementById("step-circle-" + idx);
+        const label = document.getElementById("step-label-" + idx);
+
+        panel.classList.toggle("hidden", idx !== stepNumber);
+
+        if (idx < stepNumber) {
+            circle.className = "w-8 h-8 rounded-full bg-emerald-500 text-slate-950 font-bold text-sm flex items-center justify-center transition";
+            circle.textContent = "✓";
+            label.className = "mt-2 text-xs font-medium text-emerald-400";
+        } else if (idx === stepNumber) {
+            circle.className = "w-8 h-8 rounded-full bg-amber-500 text-slate-950 font-bold text-sm flex items-center justify-center shadow-md shadow-amber-500/20 transition";
+            circle.textContent = String(idx);
+            label.className = "mt-2 text-xs font-semibold text-amber-400";
+        } else {
+            circle.className = "w-8 h-8 rounded-full bg-slate-800 text-slate-400 font-semibold text-sm flex items-center justify-center transition";
+            circle.textContent = String(idx);
+            label.className = "mt-2 text-xs font-medium text-slate-500";
+        }
+    });
+
+    const line1 = document.getElementById("step-line-1");
+    const line2 = document.getElementById("step-line-2");
+    line1.className = stepNumber >= 2 ? "flex-1 h-0.5 bg-emerald-500/70 mx-3 -mt-5 transition-colors" : "flex-1 h-0.5 bg-slate-800 mx-3 -mt-5 transition-colors";
+    line2.className = stepNumber >= 3 ? "flex-1 h-0.5 bg-emerald-500/70 mx-3 -mt-5 transition-colors" : "flex-1 h-0.5 bg-slate-800 mx-3 -mt-5 transition-colors";
+
+    const places = document.getElementById("id_nombre_places").value;
+
+    if (stepNumber === 2) {
+        document.getElementById("banner-summary").textContent =
+            `${currentShortDate} · ${currentCreneauText} · ${places} pers.`;
+    }
+
+    if (stepNumber === 3) {
+        const prenom = document.getElementById("id_prenom").value.trim();
+        const nom = document.getElementById("id_nom").value.trim();
+        const tel = document.getElementById("id_telephone").value.trim();
+        const email = document.getElementById("id_email").value.trim() || "Non renseigné";
+
+        document.getElementById("confirm-date").textContent = currentFullDate;
+        document.getElementById("confirm-creneau").textContent = currentCreneauText;
+        document.getElementById("confirm-places").textContent = `${places} personne(s)`;
+        document.getElementById("confirm-nom").textContent = `${prenom} ${nom}`;
+        document.getElementById("confirm-telephone").textContent = tel;
+        document.getElementById("confirm-email").textContent = email;
+    }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    const activeCreneauBtn = document.querySelector(".creneau-card.border-amber-500");
+    if (activeCreneauBtn) {
+        currentCreneauText = activeCreneauBtn.dataset.creneauText;
+    }
+});
+</script>
+{% endblock %}

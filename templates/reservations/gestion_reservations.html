@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}Gestion des réservations — FoodBook{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto py-6 space-y-8">
+
+    <!-- En-tête sombre + navigation gestionnaire -->
+    <div class="relative overflow-hidden rounded-3xl bg-stone-900 px-6 py-8 text-white shadow-lg sm:px-10">
+        <div class="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
+            <div>
+                <span class="inline-flex items-center gap-2 rounded-full bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-400 border border-amber-500/20">
+                    Administration Restaurant
+                </span>
+                <h1 class="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
+                    Gestion des réservations
+                </h1>
+                <p class="mt-1 text-sm text-stone-400">
+                    Consultez les demandes clients, affectez des tables et mettez à jour les statuts.
+                </p>
+            </div>
+
+            <div class="flex flex-wrap gap-2.5 text-sm font-medium">
+                <a href="{% url 'reservations:gestion' %}"
+                   class="rounded-xl bg-orange-600 px-4 py-2.5 text-white shadow-sm">
+                    Réservations
+                </a>
+                <a href="{% url 'reservations:gestion_creneaux' %}"
+                   class="rounded-xl bg-stone-800 px-4 py-2.5 text-stone-200 hover:bg-stone-700 transition">
+                    Créneaux
+                </a>
+                <a href="{% url 'reservations:gestion_tables' %}"
+                   class="rounded-xl bg-stone-800 px-4 py-2.5 text-stone-200 hover:bg-stone-700 transition">
+                    Tables
+                </a>
+                <a href="{% url 'reservations:moderation_avis' %}"
+                   class="rounded-xl bg-stone-800 px-4 py-2.5 text-stone-200 hover:bg-stone-700 transition">
+                    Modération avis
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistiques rapides -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
+            <p class="text-xs font-semibold uppercase tracking-wider text-stone-500">Total Réservations</p>
+            <p class="mt-2 text-3xl font-extrabold text-stone-900">{{ reservations|length }}</p>
+            <p class="mt-1 text-xs text-stone-400">Toutes dates confondues</p>
+        </div>
+
+        <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
+            <p class="text-xs font-semibold uppercase tracking-wider text-stone-500">Organisation Salle</p>
+            <p class="mt-2 text-lg font-bold text-stone-900">Créneaux & Tables</p>
+            <div class="mt-1 flex gap-3 text-xs font-semibold text-orange-600">
+                <a href="{% url 'reservations:gestion_creneaux' %}" class="hover:underline">Créneaux →</a>
+                <a href="{% url 'reservations:gestion_tables' %}" class="hover:underline">Tables →</a>
+            </div>
+        </div>
+
+        <div class="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
+            <p class="text-xs font-semibold uppercase tracking-wider text-stone-500">Retours Clients</p>
+            <p class="mt-2 text-lg font-bold text-stone-900">Modération des avis</p>
+            <a href="{% url 'reservations:moderation_avis' %}" class="mt-1 inline-block text-xs font-semibold text-orange-600 hover:underline">
+                Gérer les avis →
+            </a>
+        </div>
+    </div>
+
+    <!-- Tableau des réservations -->
+    <div class="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xs">
+        <div class="border-b border-stone-200 px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <h2 class="text-base font-bold text-stone-900">Liste des réservations</h2>
+            <span class="text-xs text-stone-500">Cliquez sur « Gérer » pour affecter une table ou changer le statut</span>
+        </div>
+
+        {% if reservations %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-stone-50 text-xs uppercase text-stone-500 border-b border-stone-200">
+                        <tr>
+                            <th class="px-6 py-3.5 font-semibold">Client</th>
+                            <th class="px-6 py-3.5 font-semibold">Date & Créneau</th>
+                            <th class="px-6 py-3.5 font-semibold">Personnes</th>
+                            <th class="px-6 py-3.5 font-semibold">Tables</th>
+                            <th class="px-6 py-3.5 font-semibold">Statut</th>
+                            <th class="px-6 py-3.5 text-right font-semibold">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-stone-200">
+                        {% for resa in reservations %}
+                        <tr class="hover:bg-stone-50/80 transition">
+                            <td class="px-6 py-4">
+                                <p class="font-semibold text-stone-900">
+                                    {{ resa.utilisateur.get_full_name|default:resa.utilisateur.username }}
+                                </p>
+                                <p class="text-xs text-stone-500">{{ resa.utilisateur.email }}</p>
+                            </td>
+
+                            <td class="px-6 py-4">
+                                <p class="font-medium text-stone-900">{{ resa.date|date:"d M Y" }}</p>
+                                <p class="text-xs text-stone-500">{{ resa.creneau }}</p>
+                            </td>
+
+                            <td class="px-6 py-4 font-semibold text-stone-800">
+                                {{ resa.nombre_places }}
+                            </td>
+
+                            <td class="px-6 py-4">
+                                {% if resa.affectations.all %}
+                                    <div class="flex flex-wrap gap-1.5">
+                                        {% for aff in resa.affectations.all %}
+                                            <span class="rounded-md bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700 border border-stone-200">
+                                                {{ aff.table }}
+                                            </span>
+                                        {% endfor %}
+                                    </div>
+                                {% else %}
+                                    <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 border border-amber-200">
+                                        Non affectée
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td class="px-6 py-4">
+                                {% if resa.statut == 'confirmee' %}
+                                    <span class="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-800">
+                                        {{ resa.get_statut_display }}
+                                    </span>
+                                {% elif resa.statut == 'annulee' or resa.statut == 'refusee' or resa.statut == 'absente' %}
+                                    <span class="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-800">
+                                        {{ resa.get_statut_display }}
+                                    </span>
+                                {% else %}
+                                    <span class="inline-flex items-center rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-semibold text-stone-800">
+                                        {{ resa.get_statut_display }}
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <td class="px-6 py-4 text-right">
+                                <a href="{% url 'reservations:detail_gestion' resa.pk %}"
+                                   class="inline-flex items-center rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-800 hover:border-orange-500 hover:text-orange-600 transition">
+                                    Gérer →
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="px-6 py-12 text-center">
+                <p class="text-sm font-medium text-stone-600">Aucune réservation pour le moment.</p>
+                <p class="mt-1 text-xs text-stone-400">Les réservations créées par les clients apparaîtront ici.</p>
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

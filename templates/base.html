@@ -1,0 +1,134 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}FoodBook{% endblock %}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+    <style>
+        body { font-family: 'Open Sans', system-ui, sans-serif; }
+        .font-script { font-family: 'Great Vibes', cursive; }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-800 min-h-screen flex flex-col">
+
+    <header class="sticky top-0 z-40 bg-stone-100 border-b border-stone-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-4 md:grid md:grid-cols-3">
+
+            <!-- 1. Logo -->
+            <div class="flex items-center justify-start">
+                <a href="{% url 'accueil' %}" class="text-xl sm:text-2xl font-bold tracking-tight text-stone-900 hover:text-orange-600 transition">
+                    FoodBook
+                </a>
+            </div>
+
+            <!-- Bouton menu mobile -->
+            <button id="menu-btn" type="button" aria-expanded="false" aria-controls="nav"
+                    class="md:hidden rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-800 active:scale-95 transition">
+                ☰ Menu
+            </button>
+
+            <!-- 2 & 3. Navigation -->
+            <nav id="nav"
+                 class="hidden md:contents
+                        absolute md:static top-full left-0 right-0
+                        flex-col md:flex-row gap-4
+                        bg-stone-100 md:bg-transparent text-stone-800
+                        p-4 md:p-0 shadow-md md:shadow-none border-b md:border-0 border-stone-200">
+
+                <!-- Liens centraux -->
+                <div class="flex flex-col md:flex-row items-start md:items-center justify-center gap-3 md:gap-7 text-sm font-medium">
+                    <a href="{% url 'accueil' %}" class="hover:underline md:hover:text-orange-600 transition">Accueil</a>
+                    <a href="{% url 'menu:liste' %}" class="hover:underline md:hover:text-orange-600 transition">Menu</a>
+
+                    {% if not user.is_authenticated or user.role != "gestionnaire" and not user.is_superuser %}
+                        <a href="{% url 'reservations:creer' %}" class="hover:underline md:hover:text-orange-600 transition">Réserver</a>
+                    {% endif %}
+                </div>
+
+                <!-- Actions utilisateur (droite) -->
+                <div class="flex flex-col md:flex-row items-stretch md:items-center justify-end gap-3 md:gap-4 pt-3 md:pt-0 border-t md:border-t-0 border-stone-200 text-sm font-medium">
+                    {% if user.is_authenticated %}
+
+                        {% if user.role == "gestionnaire" or user.is_superuser %}
+                            <a href="{% url 'reservations:gestion' %}"
+                               class="inline-flex items-center justify-center gap-2 rounded-full bg-stone-900 px-4 py-1.5 text-xs font-semibold text-amber-400 shadow-xs hover:bg-stone-800 transition">
+                                <span class="h-2 w-2 rounded-full bg-amber-400 animate-pulse"></span>
+                                Espace Gestionnaire
+                            </a>
+                        {% else %}
+                            <a href="{% url 'reservations:mes_reservations' %}"
+                               class="py-1.5 md:py-0 hover:underline md:hover:text-orange-600 transition">
+                                Mes réservations
+                            </a>
+                        {% endif %}
+
+                        <a href="{% url 'comptes:profil' %}"
+                           class="inline-flex items-center gap-2.5 pl-1.5 pr-3.5 py-1 rounded-full bg-orange-50 border border-orange-200 hover:bg-orange-100 transition">
+                            <span class="w-7 h-7 rounded-full bg-orange-600 text-white text-xs font-bold flex items-center justify-center uppercase">
+                                {{ user.first_name|default:user.username|slice:":1" }}
+                            </span>
+                            <span class="text-sm font-semibold text-stone-900">
+                                {{ user.first_name|default:user.username }}
+                            </span>
+                        </a>
+
+                        <form method="post" action="{% url 'comptes:deconnexion' %}" class="inline">
+                            {% csrf_token %}
+                            <button type="submit"
+                                    class="w-full md:w-auto text-left md:text-center py-1.5 md:py-1 px-2.5 rounded-lg text-xs font-medium text-stone-600 hover:text-red-600 hover:bg-red-50 transition cursor-pointer">
+                                Déconnexion
+                            </button>
+                        </form>
+                    {% else %}
+                        <a href="{% url 'comptes:connexion' %}" class="py-1.5 md:py-0 hover:underline md:hover:text-orange-600 transition">Connexion</a>
+                        <a href="{% url 'comptes:inscription' %}"
+                           class="rounded-full bg-orange-600 px-5 py-2 text-center text-white hover:bg-orange-700 transition">Inscription</a>
+                    {% endif %}
+                </div>
+            </nav>
+
+        </div>
+    </header>
+
+    {% if messages %}
+    <div class="max-w-6xl w-full mx-auto px-4 mt-4 space-y-2">
+        {% for message in messages %}
+            {% if message.tags == 'success' %}
+                <div class="rounded-lg px-4 py-3 bg-green-100 text-green-800">{{ message }}</div>
+            {% elif message.tags == 'error' %}
+                <div class="rounded-lg px-4 py-3 bg-red-100 text-red-800">{{ message }}</div>
+            {% else %}
+                <div class="rounded-lg px-4 py-3 bg-blue-100 text-blue-800">{{ message }}</div>
+            {% endif %}
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <main class="max-w-6xl w-full mx-auto flex-1 px-4 py-6">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="py-5 text-center text-sm text-stone-500">© 2026 FoodBook, Douala</footer>
+
+    <script>
+        const menuBtn = document.getElementById('menu-btn');
+        const nav = document.getElementById('nav');
+        if (menuBtn && nav) {
+            menuBtn.addEventListener('click', () => {
+                nav.classList.toggle('hidden');
+                nav.classList.toggle('flex');
+                const expanded = menuBtn.getAttribute('aria-expanded') === 'true';
+                menuBtn.setAttribute('aria-expanded', String(!expanded));
+            });
+        }
+    </script>
+</body>
+</html>
