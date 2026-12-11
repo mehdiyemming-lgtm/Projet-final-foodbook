@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-le)%dhi_e_+7*1jsif@d@d1si4zcb&i!agpo749x5e+zzc7wts
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 ALLOWED_HOSTS = [
-    'yemming12.pythonanywhere.com'
+    'yemming12.pythonanywhere.com',
     '127.0.0.1',
     'localhost',
     '10.218.224.203',
@@ -33,6 +33,7 @@ ALLOWED_HOSTS = [
 ]
 
 CSRF_TRUSTED_ORIGINS = [
+    'https://yemming12.pythonanywhere.com',
     'https://pod-blank-yelling.ngrok-free.dev',
 ]
 AUTH_USER_MODEL = "comptes.Utilisateur"
