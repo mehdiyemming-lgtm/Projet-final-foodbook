@@ -68,14 +68,13 @@
         {% endif %}
     {% endfor %}
 
-    <!-- Grille éditoriale des catégories (style carte centrée avec ornement) -->
+    <!-- Grille éditoriale des catégories -->
     <div class="mt-14 grid grid-cols-1 gap-x-12 gap-y-16 md:grid-cols-2">
         {% for c in categories %}
             {% if c.nom != "Suggestion du chef" and c.plats_visibles %}
                 <section id="cat-{{ c.id|default:forloop.counter }}"
                          class="scroll-mt-24 rounded-xl border border-stone-200/80 bg-orange-100 px-6 py-9 text-center shadow-xs sm:px-8">
 
-                    <!-- Titre de catégorie + ornement inspiré de la maquette -->
                     <div class="mb-8">
                         <h2 class="font-serif text-xl font-semibold uppercase tracking-[0.14em] text-amber-900 sm:text-2xl">
                             {{ c.nom }}
@@ -87,7 +86,6 @@
                         </div>
                     </div>
 
-                    <!-- Liste des plats -->
                     <div class="space-y-7">
                         {% for plat in c.plats_visibles %}
                             <article class="mx-auto max-w-md border-b border-stone-100 pb-6 last:border-b-0 last:pb-0">
@@ -119,12 +117,94 @@
     </div>
 
     <!-- Pied de page / appel à l'action -->
-    <footer class="mt-16 border-t border-stone-200 pt-10 text-center">
-        <a href="{% url 'reservations:creer' %}"
-           class="inline-block rounded-full bg-amber-900 px-8 py-3 text-sm font-semibold tracking-wide text-white shadow-sm transition hover:bg-amber-950">
-            Réserver une table
-        </a>
-    </footer>
+    {% if not user.is_authenticated or user.role != "gestionnaire" and not user.is_superuser %}
+        <footer class="mt-16 border-t border-stone-200 pt-10 text-center">
+            <a href="{% url 'reservations:creer' %}"
+               class="inline-block rounded-full bg-amber-900 px-8 py-3 text-sm font-semibold tracking-wide text-white shadow-sm transition hover:bg-amber-950">
+                Réserver une table
+            </a>
+        </footer>
+    {% endif %}
 
 </div>
+
+<!-- Bouton directionnel intelligent : descendre en bas ou monter en haut selon le sens -->
+<button id="btn-nav-verticale"
+        type="button"
+        aria-label="Défiler verticalement"
+        class="fixed bottom-6 right-6 z-30 hidden items-center gap-2 rounded-full bg-stone-900 px-4 py-3 text-xs font-semibold text-white shadow-lg border border-stone-700 hover:bg-orange-600 hover:border-orange-600 active:scale-95 transition cursor-pointer">
+    <span id="btn-nav-icone" aria-hidden="true">↓</span>
+    <span id="btn-nav-texte">Bas</span>
+</button>
+
+<script>
+(function () {
+    const btn = document.getElementById("btn-nav-verticale");
+    const icone = document.getElementById("btn-nav-icone");
+    const texte = document.getElementById("btn-nav-texte");
+    if (!btn || !icone || !texte) return;
+
+    let lastScrollY = window.scrollY;
+    let direction = "down"; // "down" -> aller en bas | "up" -> aller en haut
+
+    function updateButton() {
+        const currentY = window.scrollY;
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+
+        if (maxScroll <= 120) {
+            btn.classList.add("hidden");
+            btn.classList.remove("flex");
+            lastScrollY = currentY;
+            return;
+        }
+
+        btn.classList.remove("hidden");
+        btn.classList.add("flex");
+
+        if (currentY > lastScrollY + 4) {
+            direction = "down";
+        } else if (currentY < lastScrollY - 4) {
+            direction = "up";
+        }
+
+        if (currentY >= maxScroll - 40) {
+            direction = "up";
+        } else if (currentY <= 40) {
+            direction = "down";
+        }
+
+        if (direction === "down") {
+            icone.textContent = "↓";
+            texte.textContent = "Bas";
+            btn.setAttribute("aria-label", "Descendre tout en bas de la page");
+            btn.title = "Descendre en bas";
+        } else {
+            icone.textContent = "↑";
+            texte.textContent = "Haut";
+            btn.setAttribute("aria-label", "Remonter tout en haut de la page");
+            btn.title = "Remonter en haut";
+        }
+
+        lastScrollY = currentY;
+    }
+
+    btn.addEventListener("click", () => {
+        if (direction === "down") {
+            window.scrollTo({
+                top: document.documentElement.scrollHeight,
+                behavior: "smooth"
+            });
+        } else {
+            window.scrollTo({
+                top: 0,
+                behavior: "smooth"
+            });
+        }
+    });
+
+    window.addEventListener("scroll", updateButton, { passive: true });
+    window.addEventListener("resize", updateButton, { passive: true });
+    updateButton();
+})();
+</script>
 {% endblock %}

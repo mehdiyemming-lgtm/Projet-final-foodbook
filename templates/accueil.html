@@ -4,30 +4,10 @@
 {% block content %}
 
 <section
-    class="relative left-1/2 -mx-[50vw] -my-6 flex min-h-[calc(100vh-4.5rem)] w-screen items-center justify-center bg-cover bg-center bg-no-repeat px-4 text-center text-white"
+    class="relative left-1/2 -mx-[50vw] -mt-6 mb-10 md:mb-14 flex min-h-[calc(100vh-4.5rem)] w-screen items-center justify-center bg-cover bg-center bg-no-repeat px-4 text-center text-white"
     style="background-image: url('{% static 'media/fond.jpg' %}');"
 >
     <div class="absolute inset-0 bg-black/40"></div>
-
-
-    <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-    <a href="/menu/"
-       class="w-full rounded-full bg-white px-8 py-3 font-semibold text-orange-600 transition hover:bg-stone-100 sm:w-auto">
-        Voir le menu
-    </a>
-
-    {% if user.is_authenticated and user.role == "gestionnaire" or user.is_superuser %}
-        <a href="{% url 'reservations:gestion' %}"
-           class="w-full rounded-full border border-white px-8 py-3 font-semibold transition hover:bg-white hover:text-stone-900 sm:w-auto">
-            Espace Gestionnaire
-        </a>
-    {% else %}
-        <a href="{% url 'reservations:creer' %}"
-           class="w-full rounded-full border border-white px-8 py-3 font-semibold transition hover:bg-white hover:text-orange-600 sm:w-auto">
-            Réserver une table
-        </a>
-    {% endif %}
-</div>
 
     <div class="relative z-10 max-w-3xl">
         <h1 class="text-4xl font-extrabold sm:text-5xl md:text-7xl">Bienvenue sur FoodBook</h1>
@@ -54,14 +34,15 @@
 
 
 <section id="presentation"
-         class="grid scroll-mt-20 items-center gap-8 pt-[calc(100vh-4.5rem+3rem)] pb-12 md:grid-cols-2 md:gap-12 md:pb-20">
+         class="grid scroll-mt-20 items-center gap-8 pt-12 pb-12 md:grid-cols-2 md:gap-12 md:pt-16 md:pb-20">
 
     <div class="text-center md:text-left">
-        <h2 class="relative inline-block pt-8 text-center">
-            <span class="font-script absolute -top-5 left-1/4 text-3xl text-orange-700 md:text-6xl">Votre</span>
-            <span class="block text-4xl font-semibold uppercase tracking-wide text-stone-900 md:text-5xl">Restaurant</span>
-        </h2>
-
+        <div class="text-center">
+            <h2 class="relative inline-block pt-8">
+                <span class="font-script absolute -top-5 left-1/4 text-3xl text-orange-700 md:text-6xl">Votre</span>
+                <span class="block text-4xl font-semibold uppercase tracking-wide text-stone-900 md:text-5xl">Restaurant</span>
+            </h2>
+        </div>
         <p class="mt-4 text-lg text-center leading-relaxed text-stone-600">
             {% if infos and infos.presentation %}
                 {{ infos.presentation|linebreaksbr }}
@@ -73,11 +54,12 @@
                 en quelques clics.
             {% endif %}
         </p>
-
-        <a href="/menu/"
-           class="mt-6 inline-block rounded-full bg-orange-600 px-8 py-3 font-semibold text-white transition hover:bg-orange-700">
-            Voir le menu
-        </a>
+        <div class="text-center">
+            <a href="/menu/"
+               class="mt-6 inline-block rounded-full bg-orange-600 px-8 py-3 font-semibold text-white transition hover:bg-orange-700">
+                Voir le menu
+            </a>
+        </div>
     </div>
 
     <div id="slider" class="relative h-64 overflow-hidden rounded-2xl bg-stone-200 shadow-lg sm:h-80 md:h-96">
@@ -223,23 +205,12 @@
 
     <!-- En-tête de section -->
     <div class="mb-12 text-center">
-        <h2 class="relative inline-block pt-8">
-            <span class="font-script absolute -top-5 left-1/4 text-5xl text-orange-700 md:text-6xl">Vos</span>
-            <span class="block text-4xl font-semibold uppercase tracking-wide text-stone-900 md:text-5xl">Avis Clients</span>
-        </h2>
-
-        {% if avis_publies %}
-            <div class="mt-4 inline-flex items-center gap-2 rounded-full bg-amber-50 border border-amber-200 px-4 py-1.5 text-sm font-semibold text-amber-900">
-                <span class="text-amber-500">★★★★★</span>
-                <span>Note moyenne : {{ moyenne_notes|floatformat:1 }}/5</span>
-                <span class="text-stone-400">·</span>
-                <span class="text-stone-600">{{ avis_publies|length }} avis vérifié{{ avis_publies|length|pluralize }}</span>
-            </div>
-        {% else %}
-            <p class="mx-auto mt-4 max-w-xl text-stone-600">
-                Découvrez les retours de nos convives après leur passage chez FoodBook.
-            </p>
-        {% endif %}
+        <div class="text-center">
+            <h2 class="relative inline-block pt-8">
+                <span class="font-script absolute -top-5 left-1/4 text-5xl text-orange-700 md:text-6xl">Vos</span>
+                <span class="block text-4xl font-semibold uppercase tracking-wide text-stone-900 md:text-5xl">Avis Clients</span>
+            </h2>
+        </div>
     </div>
 
     <!-- Grille des avis publiés -->
@@ -311,8 +282,6 @@
     {% endif %}
 
 </section>
-
-
 
 <script>
 (function () {

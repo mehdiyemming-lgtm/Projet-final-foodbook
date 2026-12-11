@@ -24,9 +24,16 @@ SECRET_KEY = 'django-insecure-le)%dhi_e_+7*1jsif@d@d1si4zcb&i!agpo749x5e+zzc7wts
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
+ALLOWED_HOSTS = [
+    '127.0.0.1',
+    'localhost',
+    '10.218.224.203',
+    'pod-blank-yelling.ngrok-free.dev',
+]
 
-ALLOWED_HOSTS = []
-
+CSRF_TRUSTED_ORIGINS = [
+    'https://pod-blank-yelling.ngrok-free.dev',
+]
 AUTH_USER_MODEL = "comptes.Utilisateur"
 
 # Application definition

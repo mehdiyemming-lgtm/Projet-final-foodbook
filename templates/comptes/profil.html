@@ -1,20 +1,182 @@
 {% extends "base.html" %}
 
-{% block title %}Mon profil{% endblock %}
+{% block title %}Mon profil — FoodBook{% endblock %}
 
 {% block content %}
-<h1>Profil</h1>
-<p>Identifiant : {{ utilisateur.username }}</p>
-<p>Nom complet : {{ utilisateur.get_full_name|default:utilisateur.username }}</p>
-<p>E-mail : {{ utilisateur.email }}</p>
-<p>Rôle : {{ utilisateur.get_role_display }}</p>
+<div class="max-w-4xl mx-auto py-6 sm:py-8 space-y-8">
 
-{% if utilisateur.role == "gestionnaire" %}
-    <p><strong>Accès gestionnaire activé.</strong></p>
-{% endif %}
+    <!-- Bannière supérieure -->
+    <div class="relative overflow-hidden rounded-3xl bg-stone-900 px-6 py-8 text-white shadow-lg sm:px-10">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+            <div class="flex items-center gap-4">
+                <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-orange-600 text-2xl font-bold uppercase text-white shadow-md">
+                    {{ user.first_name|default:user.username|slice:":1" }}
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">
+                            {{ user.get_full_name|default:user.username }}
+                        </h1>
+                        {% if user.role == "gestionnaire" or user.is_superuser %}
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-400/30 px-3 py-0.5 text-xs font-semibold text-amber-300">
+                                Gestionnaire
+                            </span>
+                        {% else %}
+                            <span class="inline-flex items-center rounded-full bg-stone-800 border border-stone-700 px-3 py-0.5 text-xs font-medium text-stone-300">
+                                Client
+                            </span>
+                        {% endif %}
+                    </div>
+                    <p class="mt-1 text-sm text-stone-400">
+                        @{{ user.username }}{% if user.email %} · {{ user.email }}{% endif %}
+                    </p>
+                </div>
+            </div>
 
-<form method="post" action="{% url 'comptes:deconnexion' %}">
-    {% csrf_token %}
-    <button type="submit">Se déconnecter</button>
-</form>
+            <!-- Raccourci selon le rôle -->
+            <div class="flex flex-wrap gap-2.5">
+                {% if user.role == "gestionnaire" or user.is_superuser %}
+                    <a href="{% url 'reservations:gestion' %}"
+                       class="rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700 transition">
+                        Espace Gestionnaire
+                    </a>
+                {% else %}
+                    <a href="{% url 'reservations:mes_reservations' %}"
+                       class="rounded-xl bg-stone-800 px-4 py-2.5 text-sm font-semibold text-stone-100 hover:bg-stone-700 transition">
+                        Mes réservations
+                    </a>
+                    <a href="{% url 'reservations:creer' %}"
+                       class="rounded-xl bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700 transition">
+                        Réserver une table
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Contenu principal -->
+    <div class="grid grid-cols-1 gap-6 {% if form %}lg:grid-cols-3{% endif %}">
+
+        <!-- Carte récapitulative des informations -->
+        <section class="rounded-3xl border border-stone-200 bg-white p-6 shadow-xs space-y-5 {% if form %}lg:col-span-1{% endif %}">
+            <div class="border-b border-stone-100 pb-4">
+                <h2 class="text-lg font-bold text-stone-900">Informations du compte</h2>
+                <p class="mt-0.5 text-xs text-stone-500">Vos coordonnées enregistrées sur FoodBook.</p>
+            </div>
+
+            <dl class="space-y-4 text-sm">
+                <div>
+                    <dt class="text-xs font-semibold uppercase tracking-wider text-stone-400">Nom d'utilisateur</dt>
+                    <dd class="mt-1 font-semibold text-stone-900">{{ user.username }}</dd>
+                </div>
+
+                <div>
+                    <dt class="text-xs font-semibold uppercase tracking-wider text-stone-400">Nom complet</dt>
+                    <dd class="mt-1 font-medium text-stone-800">
+                        {{ user.get_full_name|default:"Non renseigné" }}
+                    </dd>
+                </div>
+
+                <div>
+                    <dt class="text-xs font-semibold uppercase tracking-wider text-stone-400">Adresse e-mail</dt>
+                    <dd class="mt-1 font-medium text-stone-800">
+                        {{ user.email|default:"Non renseignée" }}
+                    </dd>
+                </div>
+
+                {% if user.telephone %}
+                    <div>
+                        <dt class="text-xs font-semibold uppercase tracking-wider text-stone-400">Téléphone</dt>
+                        <dd class="mt-1 font-medium text-stone-800">{{ user.telephone }}</dd>
+                    </div>
+                {% endif %}
+
+                <div>
+                    <dt class="text-xs font-semibold uppercase tracking-wider text-stone-400">Membre depuis</dt>
+                    <dd class="mt-1 text-stone-700">{{ user.date_joined|date:"d F Y" }}</dd>
+                </div>
+            </dl>
+
+            <div class="border-t border-stone-100 pt-4">
+                <form method="post" action="{% url 'comptes:deconnexion' %}">
+                    {% csrf_token %}
+                    <button type="submit"
+                            class="w-full rounded-xl border border-red-200 bg-red-50/60 px-4 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-100 transition cursor-pointer">
+                        Se déconnecter
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Formulaire de modification (affiché si la vue passe `form`) -->
+        {% if form %}
+            <section class="rounded-3xl border border-stone-200 bg-white p-6 sm:p-8 shadow-xs space-y-6 lg:col-span-2">
+                <div class="border-b border-stone-100 pb-4">
+                    <h2 class="text-lg font-bold text-stone-900">Modifier mes informations</h2>
+                    <p class="mt-0.5 text-xs text-stone-500">
+                        Mettez à jour votre profil puis enregistrez vos modifications.
+                    </p>
+                </div>
+
+                {% if form.non_field_errors %}
+                    <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <form method="post" novalidate class="space-y-5">
+                    {% csrf_token %}
+
+                    {% for field in form %}
+                        <div>
+                            <label for="{{ field.id_for_label }}" class="block text-sm font-semibold text-stone-800 mb-1.5">
+                                {{ field.label }}
+                            </label>
+                            <div class="foodbook-field">
+                                {{ field }}
+                            </div>
+                            {% if field.help_text %}
+                                <p class="mt-1 text-xs text-stone-500">{{ field.help_text|safe }}</p>
+                            {% endif %}
+                            {% if field.errors %}
+                                <p class="mt-1 text-xs font-medium text-red-600">{{ field.errors|striptags }}</p>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+
+                    <div class="flex justify-end pt-2">
+                        <button type="submit"
+                                class="w-full sm:w-auto rounded-xl bg-orange-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-orange-700 transition cursor-pointer">
+                            Enregistrer les modifications
+                        </button>
+                    </div>
+                </form>
+            </section>
+        {% endif %}
+
+    </div>
+</div>
+
+<style>
+    .foodbook-field input:not([type="checkbox"]):not([type="radio"]),
+    .foodbook-field select,
+    .foodbook-field textarea {
+        width: 100%;
+        border-radius: 0.75rem;
+        border: 1px solid #d6d3d1;
+        background-color: #fafaf9;
+        padding: 0.625rem 0.95rem;
+        font-size: 0.875rem;
+        color: #1c1917;
+        transition: all 0.15s ease;
+    }
+    .foodbook-field input:not([type="checkbox"]):not([type="radio"]):focus,
+    .foodbook-field select:focus,
+    .foodbook-field textarea:focus {
+        outline: none;
+        border-color: #ea580c;
+        background-color: #ffffff;
+        box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
+    }
+</style>
 {% endblock %}
