@@ -34,7 +34,7 @@
 
 
 <section id="presentation"
-         class="grid scroll-mt-20 items-center gap-8 pt-12 pb-12 md:grid-cols-2 md:gap-12 md:pt-16 md:pb-20">
+         class="reveal opacity-0 translate-y-6 transition-all duration-700 ease-out grid scroll-mt-20 items-center gap-8 pt-12 pb-12 md:grid-cols-2 md:gap-12 md:pt-16 md:pb-20">
 
     <div class="text-center md:text-left">
         <div class="text-center">
@@ -78,6 +78,11 @@
              class="slide absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 opacity-0">
         {% endfor %}
 
+        <span id="home-slide-counter"
+              class="absolute top-3 right-3 rounded-full bg-stone-950/75 px-3 py-1 font-mono text-xs tracking-widest text-amber-400">
+            01 / 04
+        </span>
+
         <button id="prec" type="button" aria-label="Photo précédente"
                 class="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white/70 px-3 py-1 text-2xl transition hover:bg-white">‹</button>
         <button id="suiv" type="button" aria-label="Photo suivante"
@@ -88,9 +93,30 @@
 </section>
 
 
+<section class="reveal opacity-0 translate-y-6 transition-all duration-700 ease-out my-6 rounded-3xl border border-stone-200 bg-white px-6 py-8 shadow-xs">
+    <div class="grid grid-cols-3 gap-4 text-center divide-x divide-stone-100">
+        <div class="px-2">
+            <span class="counter text-3xl font-extrabold text-orange-600 md:text-4xl" data-target="25">0</span>
+            <span class="text-xl font-bold text-orange-600">+</span>
+            <p class="mt-1 text-xs font-medium text-stone-600 sm:text-sm">Spécialités maison</p>
+        </div>
+        <div class="px-2">
+            <span class="counter text-3xl font-extrabold text-orange-600 md:text-4xl" data-target="7">0</span>
+            <span class="text-xl font-bold text-orange-600">j/7</span>
+            <p class="mt-1 text-xs font-medium text-stone-600 sm:text-sm">Service à Douala</p>
+        </div>
+        <div class="px-2">
+            <span class="counter text-3xl font-extrabold text-orange-600 md:text-4xl" data-target="100">0</span>
+            <span class="text-xl font-bold text-orange-600">%</span>
+            <p class="mt-1 text-xs font-medium text-stone-600 sm:text-sm">Produits frais</p>
+        </div>
+    </div>
+</section>
+
+
 <section id="plats" class="scroll-mt-24 py-12 md:py-20">
 
-    <div class="mb-10 text-center">
+    <div class="mb-8 text-center">
         <h2 class="relative inline-block pt-8">
             <span class="font-script absolute -top-5 left-1/4 text-5xl text-orange-700 md:text-6xl">Nos</span>
             <span class="block text-4xl font-semibold uppercase tracking-wide text-stone-900 md:text-5xl">Spécialités</span>
@@ -98,12 +124,29 @@
         <p class="mx-auto mt-4 max-w-xl text-stone-600">
             Une sélection de nos plats préférés, préparés chaque jour avec des produits frais.
         </p>
+
+        <!-- Filtres rapides interactifs -->
+        <div id="filtres-plats" class="mt-6 flex flex-wrap items-center justify-center gap-2">
+            <button type="button" data-filter="all"
+                    class="filtre-plat rounded-full bg-orange-600 px-4 py-1.5 text-xs font-semibold text-white transition cursor-pointer">
+                Tous
+            </button>
+            <button type="button" data-filter="traditionnel"
+                    class="filtre-plat rounded-full border border-stone-300 bg-white px-4 py-1.5 text-xs font-semibold text-stone-700 hover:border-orange-500 hover:text-orange-600 transition cursor-pointer">
+                Traditionnels
+            </button>
+            <button type="button" data-filter="grillades"
+                    class="filtre-plat rounded-full border border-stone-300 bg-white px-4 py-1.5 text-xs font-semibold text-stone-700 hover:border-orange-500 hover:text-orange-600 transition cursor-pointer">
+                Grillades &amp; Riz
+            </button>
+        </div>
     </div>
 
     {% if plats_phares %}
     <div class="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-8">
         {% for plat in plats_phares %}
-        <article class="group overflow-hidden rounded-2xl bg-white shadow transition hover:-translate-y-1 hover:shadow-xl">
+        <article data-categorie="{{ plat.categorie|default:'traditionnel' }}"
+                 class="plat-card group overflow-hidden rounded-2xl bg-white shadow transition hover:-translate-y-1 hover:shadow-xl">
             <div class="overflow-hidden">
                 {% if plat.image %}
                 <img src="{{ plat.image.url }}" alt="{{ plat.nom }}" loading="lazy"
@@ -125,7 +168,8 @@
     </div>
     {% else %}
     <div class="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-8">
-        <article class="group overflow-hidden rounded-2xl bg-white shadow transition hover:-translate-y-1 hover:shadow-xl">
+        <article data-categorie="traditionnel"
+                 class="plat-card group overflow-hidden rounded-2xl bg-white shadow transition hover:-translate-y-1 hover:shadow-xl">
             <div class="overflow-hidden">
                 <img src="{% static 'media/dg_poulet.jpg' %}" alt="Poulet DG" loading="lazy"
                      class="h-36 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-48 md:h-56">
@@ -136,7 +180,8 @@
             </div>
         </article>
 
-        <article class="group overflow-hidden rounded-2xl bg-white shadow transition hover:-translate-y-1 hover:shadow-xl">
+        <article data-categorie="traditionnel"
+                 class="plat-card group overflow-hidden rounded-2xl bg-white shadow transition hover:-translate-y-1 hover:shadow-xl">
             <div class="overflow-hidden">
                 <img src="{% static 'media/eru.jpg' %}" alt="Eru" loading="lazy"
                      class="h-36 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-48 md:h-56">
@@ -147,7 +192,8 @@
             </div>
         </article>
 
-        <article class="group overflow-hidden rounded-2xl bg-white shadow transition hover:-translate-y-1 hover:shadow-xl">
+        <article data-categorie="traditionnel"
+                 class="plat-card group overflow-hidden rounded-2xl bg-white shadow transition hover:-translate-y-1 hover:shadow-xl">
             <div class="overflow-hidden">
                 <img src="{% static 'media/ndole.JPG' %}" alt="Ndolé" loading="lazy"
                      class="h-36 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-48 md:h-56">
@@ -158,7 +204,8 @@
             </div>
         </article>
 
-        <article class="group overflow-hidden rounded-2xl bg-white shadow transition hover:-translate-y-1 hover:shadow-xl">
+        <article data-categorie="traditionnel"
+                 class="plat-card group overflow-hidden rounded-2xl bg-white shadow transition hover:-translate-y-1 hover:shadow-xl">
             <div class="overflow-hidden">
                 <img src="{% static 'media/taro.jpg' %}" alt="Taro" loading="lazy"
                      class="h-36 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-48 md:h-56">
@@ -169,18 +216,20 @@
             </div>
         </article>
 
-        <article class="group overflow-hidden rounded-2xl bg-white shadow transition hover:-translate-y-1 hover:shadow-xl">
+        <article data-categorie="grillades"
+                 class="plat-card group overflow-hidden rounded-2xl bg-white shadow transition hover:-translate-y-1 hover:shadow-xl">
             <div class="overflow-hidden">
-                <img src="{% static 'media/poisson_braise.jpg' %}" alt="Pizza" loading="lazy"
+                <img src="{% static 'media/poisson_braise.jpg' %}" alt="Poisson braisé" loading="lazy"
                      class="h-36 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-48 md:h-56">
             </div>
             <div class="p-3 text-center md:p-5">
-                <h3 class="text-base font-semibold md:text-lg">Pizza</h3>
+                <h3 class="text-base font-semibold md:text-lg">Poisson braisé</h3>
                 <p class="mt-2 text-lg font-bold text-orange-600">7 500 FCFA</p>
             </div>
         </article>
 
-        <article class="group overflow-hidden rounded-2xl bg-white shadow transition hover:-translate-y-1 hover:shadow-xl">
+        <article data-categorie="grillades"
+                 class="plat-card group overflow-hidden rounded-2xl bg-white shadow transition hover:-translate-y-1 hover:shadow-xl">
             <div class="overflow-hidden">
                 <img src="{% static 'media/slide2.jpg' %}" alt="Fried Rice" loading="lazy"
                      class="h-36 w-full object-cover transition duration-500 group-hover:scale-105 sm:h-48 md:h-56">
@@ -201,7 +250,7 @@
     </div>
 </section>
 
-<section id="avis" class="scroll-mt-24 py-12 md:py-20 border-t border-stone-200/80">
+<section id="avis" class="reveal opacity-0 translate-y-6 transition-all duration-700 ease-out scroll-mt-24 py-12 md:py-20 border-t border-stone-200/80">
 
     <!-- En-tête de section -->
     <div class="mb-12 text-center">
@@ -283,45 +332,101 @@
 
 </section>
 
+
+<section class="reveal opacity-0 translate-y-6 transition-all duration-700 ease-out py-10 border-t border-stone-200/80">
+    <div class="max-w-2xl mx-auto">
+        <h2 class="text-2xl font-bold text-center text-stone-900 mb-6">Questions fréquentes</h2>
+        <div class="space-y-3">
+            <div class="rounded-2xl border border-stone-200 bg-white overflow-hidden">
+                <button type="button" class="faq-btn w-full flex justify-between items-center px-5 py-4 text-left text-sm font-semibold text-stone-800 hover:bg-stone-50 transition cursor-pointer">
+                    <span>Comment réserver une table sur FoodBook ?</span>
+                    <span class="faq-icon text-orange-600 text-xl leading-none transition-transform duration-300">+</span>
+                </button>
+                <div class="hidden px-5 pb-4 text-sm text-stone-600">
+                    Cliquez sur « Réserver une table », choisissez la date, l'heure et le nombre de convives : la disponibilité est vérifiée automatiquement.
+                </div>
+            </div>
+
+            <div class="rounded-2xl border border-stone-200 bg-white overflow-hidden">
+                <button type="button" class="faq-btn w-full flex justify-between items-center px-5 py-4 text-left text-sm font-semibold text-stone-800 hover:bg-stone-50 transition cursor-pointer">
+                    <span>Puis-je suivre ou consulter mes réservations ?</span>
+                    <span class="faq-icon text-orange-600 text-xl leading-none transition-transform duration-300">+</span>
+                </button>
+                <div class="hidden px-5 pb-4 text-sm text-stone-600">
+                    Oui, depuis votre espace « Mes réservations » après connexion à votre compte.
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
 <script>
 (function () {
     const slider = document.getElementById('slider');
-    const slides = slider.querySelectorAll('.slide');
+    const slides = slider ? slider.querySelectorAll('.slide') : [];
     const prec = document.getElementById('prec');
     const suiv = document.getElementById('suiv');
     const conteneurPoints = document.getElementById('points');
+    const slideCounter = document.getElementById('home-slide-counter');
 
-    if (slides.length < 2) {
+    if (slides.length > 0 && slideCounter) {
+        slideCounter.textContent = `01 / ${String(slides.length).padStart(2, '0')}`;
+    }
+
+    if (slides.length >= 2 && slider && prec && suiv && conteneurPoints) {
+        let i = 0, timer;
+        const points = [];
+
+        slides.forEach(function (_, n) {
+            const p = document.createElement('span');
+            p.className = 'h-2.5 w-2.5 rounded-full ' + (n === 0 ? 'bg-white' : 'bg-white/50');
+            conteneurPoints.appendChild(p);
+            points.push(p);
+        });
+
+        function afficher(n) {
+            slides[i].classList.replace('opacity-100', 'opacity-0');
+            points[i].classList.replace('bg-white', 'bg-white/50');
+            i = (n + slides.length) % slides.length;
+            slides[i].classList.replace('opacity-0', 'opacity-100');
+            points[i].classList.replace('bg-white/50', 'bg-white');
+            if (slideCounter) {
+                slideCounter.textContent = `${String(i + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+            }
+        }
+        function demarrer() { timer = setInterval(function () { afficher(i + 1); }, 4000); }
+        function arreter() { clearInterval(timer); }
+
+        prec.addEventListener('click', function () { arreter(); afficher(i - 1); demarrer(); });
+        suiv.addEventListener('click', function () { arreter(); afficher(i + 1); demarrer(); });
+        slider.addEventListener('mouseenter', arreter);
+        slider.addEventListener('mouseleave', demarrer);
+        demarrer();
+    } else if (prec && suiv) {
         prec.classList.add('hidden');
         suiv.classList.add('hidden');
-        return;
     }
 
-    let i = 0, timer;
-    const points = [];
+    // Filtrage rapide des cartes de plats
+    const filtres = document.querySelectorAll('.filtre-plat');
+    const cartesPlats = document.querySelectorAll('.plat-card');
+    filtres.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const filtre = btn.dataset.filter;
+            filtres.forEach(function (b) {
+                b.classList.remove('bg-orange-600', 'text-white');
+                b.classList.add('border', 'border-stone-300', 'bg-white', 'text-stone-700');
+            });
+            btn.classList.remove('border', 'border-stone-300', 'bg-white', 'text-stone-700');
+            btn.classList.add('bg-orange-600', 'text-white');
 
-    slides.forEach(function (_, n) {
-        const p = document.createElement('span');
-        p.className = 'h-2.5 w-2.5 rounded-full ' + (n === 0 ? 'bg-white' : 'bg-white/50');
-        conteneurPoints.appendChild(p);
-        points.push(p);
+            cartesPlats.forEach(function (card) {
+                const cat = card.dataset.categorie || 'traditionnel';
+                const visible = filtre === 'all' || cat === filtre;
+                card.classList.toggle('hidden', !visible);
+            });
+        });
     });
-
-    function afficher(n) {
-        slides[i].classList.replace('opacity-100', 'opacity-0');
-        points[i].classList.replace('bg-white', 'bg-white/50');
-        i = (n + slides.length) % slides.length;
-        slides[i].classList.replace('opacity-0', 'opacity-100');
-        points[i].classList.replace('bg-white/50', 'bg-white');
-    }
-    function demarrer() { timer = setInterval(function () { afficher(i + 1); }, 4000); }
-    function arreter() { clearInterval(timer); }
-
-    prec.addEventListener('click', function () { arreter(); afficher(i - 1); demarrer(); });
-    suiv.addEventListener('click', function () { arreter(); afficher(i + 1); demarrer(); });
-    slider.addEventListener('mouseenter', arreter);
-    slider.addEventListener('mouseleave', demarrer);
-    demarrer();
 })();
 </script>
 

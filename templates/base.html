@@ -5,7 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-   <link rel="icon" type="image/jpeg" href="{% static 'media/logo.jpeg' %}?v=4">
+    <link rel="icon" type="image/jpeg" href="{% static 'media/logo.jpeg' %}?v=4">
     <title>{% block title %}FoodBook{% endblock %}</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -121,16 +121,78 @@
     <footer class="py-5 text-center text-sm text-stone-500">© 2026 FoodBook, Douala</footer>
 
     <script>
-        const menuBtn = document.getElementById('menu-btn');
-        const nav = document.getElementById('nav');
-        if (menuBtn && nav) {
-            menuBtn.addEventListener('click', () => {
-                nav.classList.toggle('hidden');
-                nav.classList.toggle('flex');
-                const expanded = menuBtn.getAttribute('aria-expanded') === 'true';
-                menuBtn.setAttribute('aria-expanded', String(!expanded));
+        document.addEventListener("DOMContentLoaded", () => {
+            // Menu mobile
+            const menuBtn = document.getElementById('menu-btn');
+            const nav = document.getElementById('nav');
+            if (menuBtn && nav) {
+                menuBtn.addEventListener('click', () => {
+                    nav.classList.toggle('hidden');
+                    nav.classList.toggle('flex');
+                    const expanded = menuBtn.getAttribute('aria-expanded') === 'true';
+                    menuBtn.setAttribute('aria-expanded', String(!expanded));
+                });
+            }
+
+            // Apparition au défilement (.reveal)
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.remove("opacity-0", "translate-y-6");
+                        entry.target.classList.add("opacity-100", "translate-y-0");
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.15 });
+
+            document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
+
+            // Compteurs animés (.counter)
+            document.querySelectorAll(".counter").forEach((counter) => {
+                const target = +counter.dataset.target;
+                let current = 0;
+                const step = Math.max(1, Math.ceil(target / 40));
+                const timer = setInterval(() => {
+                    current += step;
+                    if (current >= target) {
+                        counter.textContent = target;
+                        clearInterval(timer);
+                    } else {
+                        counter.textContent = current;
+                    }
+                }, 30);
             });
-        }
+
+            // Slider avec compteur 01 / 04
+            const slides = document.querySelectorAll(".slide-item");
+            const counterLabel = document.getElementById("slide-counter");
+            let index = 0;
+
+            function showSlide(i) {
+                if (!slides.length) return;
+                index = (i + slides.length) % slides.length;
+                slides.forEach((slide, idx) => {
+                    slide.classList.toggle("opacity-100", idx === index);
+                    slide.classList.toggle("opacity-0", idx !== index);
+                });
+                if (counterLabel) {
+                    counterLabel.textContent = `${String(index + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
+                }
+            }
+
+            document.getElementById("prev-slide")?.addEventListener("click", () => showSlide(index - 1));
+            document.getElementById("next-slide")?.addEventListener("click", () => showSlide(index + 1));
+
+            // FAQ Accordéon
+            document.querySelectorAll(".faq-btn").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    const content = btn.nextElementSibling;
+                    const icon = btn.querySelector(".faq-icon");
+                    content?.classList.toggle("hidden");
+                    icon?.classList.toggle("rotate-45");
+                });
+            });
+        });
     </script>
 </body>
 </html>
