@@ -148,20 +148,23 @@
             document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
 
             // Compteurs animés (.counter)
-            document.querySelectorAll(".counter").forEach((counter) => {
-                const target = +counter.dataset.target;
-                let current = 0;
-                const step = Math.max(1, Math.ceil(target / 40));
-                const timer = setInterval(() => {
-                    current += step;
-                    if (current >= target) {
-                        counter.textContent = target;
-                        clearInterval(timer);
-                    } else {
-                        counter.textContent = current;
-                    }
-                }, 30);
-            });
+           // Compteurs animés (.counter)
+const observerCompteurs = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const counter = entry.target;
+        const target = +counter.dataset.target;
+        let current = 0;
+        const step = Math.max(1, Math.ceil(target / 40));
+        const timer = setInterval(() => {
+            current = Math.min(current + step, target);
+            counter.textContent = current;
+            if (current === target) clearInterval(timer);
+        }, 30);
+        observerCompteurs.unobserve(counter);
+    });
+});
+document.querySelectorAll(".counter").forEach((el) => observerCompteurs.observe(el));
 
             // Slider avec compteur 01 / 04
             const slides = document.querySelectorAll(".slide-item");

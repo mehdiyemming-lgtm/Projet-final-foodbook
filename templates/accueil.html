@@ -428,6 +428,46 @@
         });
     });
 })();
+    // 1. Apparition des sections au défilement
+    const observateurSections = new IntersectionObserver(function (entrees) {
+        entrees.forEach(function (e) {
+            if (e.isIntersecting) {
+                e.target.classList.remove('opacity-0', 'translate-y-6');
+                observateurSections.unobserve(e.target);
+            }
+        });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.reveal').forEach(function (el) {
+        observateurSections.observe(el);
+    });
+
+    // 2. Compteurs animés
+    const observateurCompteurs = new IntersectionObserver(function (entrees) {
+        entrees.forEach(function (e) {
+            if (!e.isIntersecting) return;
+            const el = e.target;
+            const cible = Number(el.dataset.target);
+            const debut = performance.now();
+            function avancer(maintenant) {
+                const t = Math.min((maintenant - debut) / 1500, 1);
+                el.textContent = Math.round(t * cible);
+                if (t < 1) requestAnimationFrame(avancer);
+            }
+            requestAnimationFrame(avancer);
+            observateurCompteurs.unobserve(el);
+        });
+    });
+    document.querySelectorAll('.counter').forEach(function (el) {
+        observateurCompteurs.observe(el);
+    });
+
+    // 3. FAQ
+    document.querySelectorAll('.faq-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            btn.nextElementSibling.classList.toggle('hidden');
+            btn.querySelector('.faq-icon').classList.toggle('rotate-45');
+        });
+    });
 </script>
 
 {% endblock %}
