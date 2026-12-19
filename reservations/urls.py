@@ -9,6 +9,7 @@ urlpatterns = [
     path("", RedirectView.as_view(pattern_name="reservations:creer", permanent=False)),
     # Client
     path("nouvelle/", views.creer_reservation, name="creer"),
+    path("disponibilites/", views.disponibilites, name="disponibilites"),
     path("mes-reservations/", views.mes_reservations, name="mes_reservations"),
     path("<int:pk>/annuler/", views.annuler_reservation, name="annuler"),
     path("<int:reservation_pk>/avis/", views.laisser_avis, name="laisser_avis"),

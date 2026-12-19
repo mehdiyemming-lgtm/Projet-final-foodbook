@@ -4,121 +4,99 @@
 {% block title %}Notre carte | FoodBook{% endblock %}
 
 {% block content %}
-<div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+<div class="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
 
     <!-- En-tête de la page -->
-    <header class="mx-auto max-w-2xl border-b border-stone-200 pb-8 text-center">
-        <p class="text-xs font-semibold uppercase tracking-[0.25em] text-amber-800">
-            FoodBook · Douala
-        </p>
-        <h1 class="mt-2 font-serif text-3xl font-semibold tracking-wide text-stone-900 sm:text-4xl">
-            Notre carte
-        </h1>
-        <p class="mt-3 text-sm leading-relaxed text-stone-600">
+    <header class="text-center">
+        <p class="text-xs font-semibold uppercase tracking-[0.25em] text-amber-800">FoodBook · Douala</p>
+        <h1 class="mt-1 font-serif text-3xl font-semibold tracking-wide text-stone-900">Notre carte</h1>
+        <p class="mt-2 text-xs text-stone-500">
             Les tarifs et la carte sont susceptibles de changer. Pour plus d'informations, veuillez nous contacter.
         </p>
     </header>
 
-    <!-- Navigation rapide par catégorie (hors Suggestion du chef) -->
-    <nav aria-label="Catégories de la carte" class="mt-6 flex flex-wrap items-center justify-center gap-2">
+    <!-- Barre de recherche + catégories (reste visible en haut pendant le défilement) -->
+    <div class="sticky top-0 z-20 -mx-4 mt-6 border-b border-stone-200 bg-white/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
+        <form method="get" action="{% url 'menu:liste' %}" role="search" class="flex gap-2">
+            <label for="recherche-plat" class="sr-only">Rechercher un plat</label>
+            <input id="recherche-plat" type="search" name="q" value="{{ recherche }}"
+                   placeholder="Rechercher un plat : ndolé, poulet, jus…" autocomplete="off"
+                   class="w-full rounded-full border border-stone-300 bg-stone-50 px-4 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-800/20">
+            <button type="submit"
+                    class="shrink-0 rounded-full bg-amber-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-amber-950">
+                Rechercher
+            </button>
+        </form>
+
+        <nav aria-label="Catégories de la carte" class="mt-3 flex gap-2 overflow-x-auto pb-1">
+            {% for c in categories %}
+                {% if c.plats_visibles %}
+                    <a href="#cat-{{ c.id }}" data-cible="cat-{{ c.id }}"
+                       class="lien-categorie shrink-0 rounded-full border border-stone-300 bg-white px-3 py-1 text-xs font-medium text-stone-700 transition hover:border-amber-800 hover:bg-amber-800 hover:text-white">
+                        {{ c.nom }}
+                    </a>
+                {% endif %}
+            {% endfor %}
+        </nav>
+    </div>
+
+    <p id="resultat-recherche" class="mt-4 text-center text-sm text-stone-600 {% if not recherche %}hidden{% endif %}" aria-live="polite">
+        {% if recherche %}{{ nb_resultats }} plat{{ nb_resultats|pluralize }} trouvé{{ nb_resultats|pluralize }} pour « {{ recherche }} »{% endif %}
+    </p>
+
+    <!-- Carte : une section repliable par catégorie, un plat par ligne -->
+    <div id="carte" class="mt-4 space-y-3">
         {% for c in categories %}
-            {% if c.nom != "Suggestion du chef" and c.plats_visibles %}
-                <a href="#cat-{{ c.id|default:forloop.counter }}"
-                   class="rounded-full border border-stone-300 bg-white px-3.5 py-1.5 text-xs font-medium uppercase tracking-wider text-stone-700 transition hover:border-amber-800 hover:bg-amber-800 hover:text-white">
-                    {{ c.nom }}
-                </a>
+            {% if c.plats_visibles %}
+                <details id="cat-{{ c.id }}" class="categorie group scroll-mt-40 rounded-xl border border-stone-200 bg-white shadow-xs"
+                         {% if recherche or forloop.first %}open{% endif %}>
+                    <summary class="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 hover:bg-orange-50 [&::-webkit-details-marker]:hidden">
+                        <span class="font-serif text-base font-semibold uppercase tracking-wider text-amber-900">
+                            {% if c.nom == "Suggestion du chef" %}✦ {% endif %}{{ c.nom }}
+                        </span>
+                        <span class="flex items-center gap-2 text-xs text-stone-500">
+                            <span class="compteur">{{ c.plats_visibles|length }}</span> plat{{ c.plats_visibles|length|pluralize }}
+                            <span class="transition group-open:rotate-180" aria-hidden="true">▾</span>
+                        </span>
+                    </summary>
+
+                    <ul class="grid grid-cols-1 gap-x-8 border-t border-stone-100 px-4 py-2 md:grid-cols-2">
+                        {% for plat in c.plats_visibles %}
+                            <li class="plat border-b border-stone-100 py-2 last:border-b-0"
+                                data-recherche="{{ plat.nom }} {{ plat.description }} {{ c.nom }}">
+                                <div class="flex items-baseline gap-2">
+                                    <span class="text-sm font-semibold text-stone-900">{{ plat.nom }}</span>
+                                    <span class="flex-1 translate-y-[-3px] border-b border-dotted border-stone-300" aria-hidden="true"></span>
+                                    <span class="whitespace-nowrap text-sm font-semibold text-amber-900">{{ plat.prix_fcfa|floatformat:"0g" }} FCFA</span>
+                                </div>
+                                {% if plat.description %}
+                                    <p class="mt-0.5 line-clamp-1 text-xs text-stone-500" title="{{ plat.description }}">{{ plat.description }}</p>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </details>
             {% endif %}
         {% endfor %}
-    </nav>
 
-    <!-- Bloc mis en avant : Suggestion du chef -->
-    {% for c in categories %}
-        {% if c.nom == "Suggestion du chef" and c.plats_visibles %}
-            <section class="mx-auto mt-12 max-w-3xl rounded-2xl border border-amber-900/20 bg-amber-50/50 px-6 py-8 text-center shadow-sm">
-                <p class="text-xs font-semibold uppercase tracking-[0.22em] text-amber-900">
-                    À la une
-                </p>
-                <h2 class="mt-1 font-serif text-2xl font-semibold uppercase tracking-wider text-amber-950">
-                    {{ c.nom }}
-                </h2>
-                <div class="mx-auto mt-2 flex items-center justify-center gap-2 text-amber-900/60" aria-hidden="true">
-                    <span class="h-px w-10 bg-amber-900/30"></span>
-                    <span class="text-xs">✦</span>
-                    <span class="h-px w-10 bg-amber-900/30"></span>
-                </div>
+        <div id="aucun-resultat"
+             class="rounded-xl border border-dashed border-stone-300 bg-stone-50 px-6 py-10 text-center {% if not recherche or nb_resultats %}hidden{% endif %}">
+            <p class="text-sm text-stone-600">Aucun plat ne correspond à votre recherche.</p>
+            <a href="{% url 'menu:liste' %}" class="mt-2 inline-block text-sm font-semibold text-amber-900 underline">Voir toute la carte</a>
+        </div>
 
-                <div class="mt-6 space-y-8">
-                    {% for p in c.plats_visibles %}
-                        <article class="mx-auto max-w-md border-b border-amber-900/10 pb-6 last:border-b-0 last:pb-0">
-                            <h3 class="text-base font-semibold text-stone-900 sm:text-lg">
-                                {{ p.nom }}
-                            </h3>
-                            {% if p.description %}
-                                <p class="mt-1.5 text-sm leading-relaxed text-stone-600">
-                                    {{ p.description }}
-                                </p>
-                            {% endif %}
-                            <p class="mt-2 font-serif text-sm font-semibold tracking-wider text-amber-950">
-                                —— {{ p.prix_fcfa|floatformat:"0g" }} FCFA ——
-                            </p>
-                        </article>
-                    {% endfor %}
-                </div>
-            </section>
-        {% endif %}
-    {% endfor %}
-
-    <!-- Grille éditoriale des catégories -->
-    <div class="mt-14 grid grid-cols-1 gap-x-12 gap-y-16 md:grid-cols-2">
-        {% for c in categories %}
-            {% if c.nom != "Suggestion du chef" and c.plats_visibles %}
-                <section id="cat-{{ c.id|default:forloop.counter }}"
-                         class="scroll-mt-24 rounded-xl border border-stone-200/80 bg-orange-100 px-6 py-9 text-center shadow-xs sm:px-8">
-
-                    <div class="mb-8">
-                        <h2 class="font-serif text-xl font-semibold uppercase tracking-[0.14em] text-amber-900 sm:text-2xl">
-                            {{ c.nom }}
-                        </h2>
-                        <div class="mx-auto mt-2.5 flex items-center justify-center gap-2 text-amber-900/65" aria-hidden="true">
-                            <span class="h-px w-12 bg-amber-900/25"></span>
-                            <span class="font-serif text-sm">❧</span>
-                            <span class="h-px w-12 bg-amber-900/25"></span>
-                        </div>
-                    </div>
-
-                    <div class="space-y-7">
-                        {% for plat in c.plats_visibles %}
-                            <article class="mx-auto max-w-md border-b border-stone-100 pb-6 last:border-b-0 last:pb-0">
-                                <h3 class="text-sm font-semibold leading-snug text-stone-900 sm:text-base">
-                                    {{ plat.nom }}
-                                </h3>
-
-                                {% if plat.description %}
-                                    <p class="mt-1.5 text-xs leading-relaxed text-stone-600 sm:text-sm">
-                                        {{ plat.description }}
-                                    </p>
-                                {% endif %}
-
-                                <p class="mt-2 text-xs font-semibold tracking-widest text-stone-800 sm:text-sm">
-                                    —— {{ plat.prix_fcfa|floatformat:"0g" }} FCFA ——
-                                </p>
-                            </article>
-                        {% endfor %}
-                    </div>
-                </section>
-            {% endif %}
-        {% empty %}
-            <div class="col-span-full rounded-xl border border-dashed border-stone-300 bg-stone-50 px-6 py-12 text-center">
+        {% if not categories %}
+            <div class="rounded-xl border border-dashed border-stone-300 bg-stone-50 px-6 py-12 text-center">
                 <p class="text-sm text-stone-600">
-                    La carte est vide. Lancez la commande <code class="rounded bg-stone-200 px-1.5 py-0.5 text-xs">charger_carte</code> ou ajoutez des plats dans l'admin.
+                    La carte est vide. Lancez la commande <code class="rounded bg-stone-200 px-1.5 py-0.5 text-xs">python manage.py charge_carte</code> ou ajoutez des plats dans l'admin.
                 </p>
             </div>
-        {% endfor %}
+        {% endif %}
     </div>
 
     <!-- Pied de page / appel à l'action -->
     {% if not user.is_authenticated or user.role != "gestionnaire" and not user.is_superuser %}
-        <footer class="mt-16 border-t border-stone-200 pt-10 text-center">
+        <footer class="mt-10 border-t border-stone-200 pt-8 text-center">
             <a href="{% url 'reservations:creer' %}"
                class="inline-block rounded-full bg-amber-900 px-8 py-3 text-sm font-semibold tracking-wide text-white shadow-sm transition hover:bg-amber-950">
                 Réserver une table
@@ -127,6 +105,58 @@
     {% endif %}
 
 </div>
+
+<script>
+// Recherche instantanée pendant la frappe (sans recharger la page).
+(function () {
+    const champ = document.getElementById("recherche-plat");
+    const resultat = document.getElementById("resultat-recherche");
+    const aucun = document.getElementById("aucun-resultat");
+    const categories = Array.from(document.querySelectorAll("#carte .categorie"));
+    if (!champ || !categories.length) return;
+
+    // « Ndolé » et « ndole » donnent la même chose.
+    const normaliser = (t) => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+    categories.forEach((cat, i) => { cat.dataset.ouvertDefaut = i === 0 ? "1" : "0"; });
+
+    function filtrer() {
+        const q = normaliser(champ.value);
+        let total = 0;
+
+        categories.forEach((cat) => {
+            let nb = 0;
+            cat.querySelectorAll(".plat").forEach((plat) => {
+                const ok = !q || normaliser(plat.dataset.recherche).includes(q);
+                plat.classList.toggle("hidden", !ok);
+                if (ok) nb++;
+            });
+            cat.classList.toggle("hidden", nb === 0);
+            cat.querySelector(".compteur").textContent = nb;
+            cat.open = q ? nb > 0 : cat.dataset.ouvertDefaut === "1";
+            total += nb;
+        });
+
+        if (q) {
+            resultat.textContent = total + (total > 1 ? " plats trouvés" : " plat trouvé") + " pour « " + champ.value.trim() + " »";
+            resultat.classList.remove("hidden");
+        } else {
+            resultat.classList.add("hidden");
+        }
+        aucun.classList.toggle("hidden", !q || total > 0);
+    }
+
+    champ.addEventListener("input", filtrer);
+
+    // Un clic sur une catégorie l'ouvre avant d'y aller.
+    document.querySelectorAll(".lien-categorie").forEach((lien) => {
+        lien.addEventListener("click", () => {
+            const cible = document.getElementById(lien.dataset.cible);
+            if (cible) cible.open = true;
+        });
+    });
+})();
+</script>
 
 <!-- Bouton directionnel intelligent : descendre en bas ou monter en haut selon le sens -->
 <button id="btn-nav-verticale"

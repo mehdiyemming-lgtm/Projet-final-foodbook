@@ -23,6 +23,15 @@ class Creneau(models.Model):
         return f"{self.heure_debut.strftime('%H:%M')} - {self.heure_fin.strftime('%H:%M')}"
 
 
+def tables_occupees_ids(date, creneau):
+    """Identifiants des tables déjà prises pour une date et un créneau."""
+    return set(
+        Affectation.objects.filter(date=date, creneau=creneau).values_list(
+            "table_id", flat=True
+        )
+    )
+
+
 class TableResto(models.Model):
     numero = models.PositiveIntegerField(unique=True, verbose_name="Numéro de table")
     capacite = models.PositiveIntegerField(verbose_name="Capacité (places)")
@@ -92,8 +101,22 @@ class Reservation(models.Model):
             )
         ]
 
+    # Statuts qui libèrent les tables : la réservation n'occupe plus de place en salle.
+    STATUTS_LIBERANT_TABLES = (Statut.ANNULEE, Statut.REFUSEE)
+
     def __str__(self):
         return f"Réservation #{self.pk} — {self.utilisateur} ({self.date})"
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if self.statut in self.STATUTS_LIBERANT_TABLES:
+            # Une réservation annulée ou refusée rend ses tables disponibles.
+            self.affectations.all().delete()
+        else:
+            # Garde la date et le créneau des affectations alignés sur la réservation.
+            self.affectations.exclude(date=self.date, creneau_id=self.creneau_id).update(
+                date=self.date, creneau_id=self.creneau_id
+            )
 
 
 class Affectation(models.Model):
@@ -109,6 +132,16 @@ class Affectation(models.Model):
         related_name="affectations",
         verbose_name="Table",
     )
+    # Copies de la date et du créneau de la réservation : elles permettent à la base
+    # de données d'interdire qu'une même table soit prise deux fois sur un créneau.
+    date = models.DateField(verbose_name="Date", editable=False)
+    creneau = models.ForeignKey(
+        Creneau,
+        on_delete=models.PROTECT,
+        related_name="affectations",
+        verbose_name="Créneau",
+        editable=False,
+    )
 
     class Meta:
         verbose_name = "Affectation"
@@ -117,11 +150,23 @@ class Affectation(models.Model):
             models.UniqueConstraint(
                 fields=["reservation", "table"],
                 name="unique_reservation_table",
-            )
+            ),
+            models.UniqueConstraint(
+                fields=["table", "date", "creneau"],
+                name="unique_table_date_creneau",
+                violation_error_message=(
+                    "Cette table est déjà réservée sur ce créneau."
+                ),
+            ),
         ]
 
     def __str__(self):
         return f"{self.reservation} -> {self.table}"
+
+    def save(self, *args, **kwargs):
+        self.date = self.reservation.date
+        self.creneau_id = self.reservation.creneau_id
+        super().save(*args, **kwargs)
 
 
 class Avis(models.Model):

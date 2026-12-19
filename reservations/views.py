@@ -1,8 +1,9 @@
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponseForbidden
+from django.db import IntegrityError, transaction
+from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -19,6 +20,21 @@ from .forms import (
 )
 from .models import Affectation, Avis, Creneau, Reservation, TableResto
 
+MESSAGE_TABLE_PRISE = (
+    "Désolé, une des tables choisies vient d'être réservée par un autre client. "
+    "Les disponibilités ont été mises à jour : veuillez choisir une autre table."
+)
+
+
+def _occupation_par_creneau(date_resa):
+    """Pour une date : {id_creneau: [ids des tables déjà prises]}."""
+    occupation = {c.pk: [] for c in Creneau.objects.all()}
+    for creneau_id, table_id in Affectation.objects.filter(date=date_resa).values_list(
+        "creneau_id", "table_id"
+    ):
+        occupation.setdefault(creneau_id, []).append(table_id)
+    return occupation
+
 
 @login_required
 def creer_reservation(request):
@@ -30,12 +46,22 @@ def creer_reservation(request):
         return redirect("reservations:gestion")
 
     if request.method == "POST":
-        form = ReservationCreateForm(request.POST)
+        form = ReservationCreateForm(request.POST, utilisateur=request.user)
         if form.is_valid():
             reservation = form.save(commit=False)
             reservation.utilisateur = request.user
             reservation.statut = Reservation.Statut.CONFIRMEE
-            reservation.save()
+            try:
+                # Tout ou rien : si une table est prise entre-temps par un autre
+                # client, la contrainte unique de la base refuse l'affectation et
+                # la réservation n'est pas créée non plus.
+                with transaction.atomic():
+                    reservation.save()
+                    for table in form.cleaned_data["tables_choisies"]:
+                        Affectation.objects.create(reservation=reservation, table=table)
+            except IntegrityError:
+                form.add_error("tables_choisies", MESSAGE_TABLE_PRISE)
+                return _afficher_formulaire_reservation(request, form)
 
             champs_modifies = []
             prenom = request.POST.get("prenom", "").strip()
@@ -56,7 +82,13 @@ def creer_reservation(request):
             initial={"date": timezone.localdate(), "nombre_places": 2}
         )
 
+    return _afficher_formulaire_reservation(request, form)
+
+
+def _afficher_formulaire_reservation(request, form):
     aujourd_hui = timezone.localdate()
+    tables = TableResto.objects.all()
+    tables_cochees = [str(v) for v in (form["tables_choisies"].value() or [])]
     return render(
         request,
         "reservations/creer_reservation.html",
@@ -64,7 +96,28 @@ def creer_reservation(request):
             "form": form,
             "jours": [aujourd_hui + timedelta(days=i) for i in range(6)],
             "creneaux": Creneau.objects.all(),
+            "tables_json": [
+                {"id": t.pk, "numero": t.numero, "capacite": t.capacite}
+                for t in tables
+            ],
+            "tables_cochees": tables_cochees,
         },
+    )
+
+
+@login_required
+def disponibilites(request):
+    """Tables déjà prises pour chaque créneau d'une date donnée (JSON)."""
+    try:
+        date_resa = date.fromisoformat(request.GET.get("date", ""))
+    except ValueError:
+        return JsonResponse({"erreur": "Date invalide."}, status=400)
+    occupation = _occupation_par_creneau(date_resa)
+    return JsonResponse(
+        {
+            "date": date_resa.isoformat(),
+            "occupees": {str(k): v for k, v in occupation.items()},
+        }
     )
 
 
@@ -166,8 +219,16 @@ def detail_reservation_gestion(request, pk):
             if affectation_form.is_valid():
                 affectation = affectation_form.save(commit=False)
                 affectation.reservation = reservation
-                affectation.save()
-                messages.success(request, "La table a bien été affectée.")
+                try:
+                    with transaction.atomic():
+                        affectation.save()
+                except IntegrityError:
+                    messages.error(
+                        request,
+                        "Cette table est déjà réservée sur ce créneau.",
+                    )
+                else:
+                    messages.success(request, "La table a bien été affectée.")
                 return redirect("reservations:detail_gestion", pk=reservation.pk)
 
     total_places_tables = sum(

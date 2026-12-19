@@ -1,8 +1,8 @@
 """
 Charge la carte du restaurant dans la base de données.
 
-Emplacement : menu/management/commands/charger_carte.py
-Lancement   : python manage.py charger_carte
+Emplacement : menu/management/commands/charge_carte.py
+Lancement   : python manage.py charge_carte
 
 Le script peut être relancé sans créer de doublons : un plat déjà présent
 (même catégorie, même nom) est simplement mis à jour.
@@ -23,6 +23,25 @@ CARTE = [
         ("Sélection de Rizo", 9000,
          "Délicieux riz jaune nappé d'une sauce onctueuse au fromage. Un classique gourmand, "
          "simple et irrésistible. Garni au choix : fajitas (poulet, viande ou crevettes) ou boneless au poulet."),
+    ]),
+
+    # Les plats présentés sur la page d'accueil (mêmes prix que sur l'accueil).
+    ("Spécialités camerounaises", [
+        ("Ndolé", 6500,
+         "Feuilles de ndolé mijotées à la pâte d'arachide, servies aux crevettes et à la viande. "
+         "Accompagnement au choix : plantains mûrs, miondo ou bâton de manioc."),
+        ("Eru", 3500,
+         "Feuilles d'eru et de waterleaf cuisinées à l'huile rouge avec viande, peau de bœuf et poisson fumé, "
+         "servies avec du water fufu ou du garri."),
+        ("Poulet DG", 4000,
+         "Poulet sauté aux plantains mûrs frits, carottes, haricots verts et poivrons."),
+        ("Taro sauce jaune", 4000,
+         "Pilé de taro servi avec la sauce jaune traditionnelle à l'huile rouge, au poisson fumé et aux épices."),
+        ("Poisson braisé", 7500,
+         "Poisson frais mariné aux épices du pays et braisé au feu de bois, servi avec plantains, "
+         "bâton de manioc ou frites. Prix selon la taille."),
+        ("Fried Rice", 4000,
+         "Riz sauté aux légumes, œuf et morceaux de poulet."),
     ]),
 
     ("Entrées", [
@@ -77,9 +96,6 @@ CARTE = [
         ("Bœuf stroganoff à la sauce crémeuse aux champignons", 7000, ""),
         ("Blanc de poulet grillé", 7000, ACCOMP + " Sauce crémeuse spéciale."),
         ("Filet de bœuf grillé", 7000, "Cuisson au choix. " + ACCOMP + " Sauce crémeuse maison."),
-        ("Poisson braisé", 10000,
-         ACCOMP + " Sauces : crémeuse maison ou marinade du pays. "
-         "Selon la taille : 10 000 / 12 000 / 15 000 / 20 000 FCFA."),
         ("Sizzling poulet ou bœuf", 10000, SIZZLING),
         ("Sizzling crevettes", 11000, SIZZLING),
         ("Quesadillas aux crevettes", 7500, SIZZLING),
@@ -247,6 +263,12 @@ CARTE = [
     ]),
 ]
 
+# Plats retirés de la carte : ils sont masqués (pas supprimés) s'ils sont déjà en base.
+# Le poisson braisé est désormais dans « Spécialités camerounaises ».
+PLATS_RETIRES = [
+    ("Plats principaux et sizzling", "Poisson braisé"),
+]
+
 
 class Command(BaseCommand):
     help = "Charge la carte du restaurant (catégories, plats et prix) dans la base de données."
@@ -270,6 +292,9 @@ class Command(BaseCommand):
                     },
                 )
                 nb_plats += int(cree)
+
+        for nom_categorie, nom in PLATS_RETIRES:
+            Plat.objects.filter(categorie__nom=nom_categorie, nom=nom).update(visible=False)
 
         total = sum(len(plats) for _, plats in CARTE)
         self.stdout.write(self.style.SUCCESS(

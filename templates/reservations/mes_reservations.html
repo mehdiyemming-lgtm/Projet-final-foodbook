@@ -70,9 +70,15 @@
                                             Table {{ aff.table.numero }} ({{ aff.table.capacite }} places)
                                         </span>
                                     {% empty %}
+                                        {% if resa.statut == "annulee" or resa.statut == "refusee" %}
+                                        <span class="rounded-md bg-stone-100 border border-stone-200 px-2.5 py-0.5 text-xs font-medium text-stone-500">
+                                            Table libérée
+                                        </span>
+                                        {% else %}
                                         <span class="rounded-md bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-medium text-amber-700">
                                             En attente d'affectation
                                         </span>
+                                        {% endif %}
                                     {% endfor %}
                                 </div>
                             </div>

@@ -2,7 +2,14 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-from .models import Affectation, Avis, Creneau, Reservation, TableResto
+from .models import (
+    Affectation,
+    Avis,
+    Creneau,
+    Reservation,
+    TableResto,
+    tables_occupees_ids,
+)
 
 
 class ReservationCreateForm(forms.ModelForm):
@@ -10,6 +17,14 @@ class ReservationCreateForm(forms.ModelForm):
         queryset=Creneau.objects.all(),
         label="Créneau horaire",
         error_messages={"required": "Veuillez choisir un créneau horaire."},
+    )
+    tables_choisies = forms.ModelMultipleChoiceField(
+        queryset=TableResto.objects.all(),
+        label="Table(s)",
+        error_messages={
+            "required": "Veuillez choisir au moins une table disponible.",
+            "invalid_choice": "Une des tables choisies n'existe pas.",
+        },
     )
 
     class Meta:
@@ -42,6 +57,46 @@ class ReservationCreateForm(forms.ModelForm):
             raise ValidationError("Le nombre de places doit être supérieur ou égal à 1.")
         return places
 
+    def __init__(self, *args, utilisateur=None, **kwargs):
+        self.utilisateur = utilisateur
+        super().__init__(*args, **kwargs)
+
+    def clean(self):
+        cleaned_data = super().clean()
+        date_resa = cleaned_data.get("date")
+        creneau = cleaned_data.get("creneau")
+        tables = cleaned_data.get("tables_choisies")
+        places = cleaned_data.get("nombre_places")
+        if not (date_resa and creneau):
+            return cleaned_data
+
+        if self.utilisateur is not None:
+            deja = Reservation.objects.filter(
+                utilisateur=self.utilisateur, date=date_resa, creneau=creneau
+            ).exclude(statut__in=Reservation.STATUTS_LIBERANT_TABLES)
+            if deja.exists():
+                raise ValidationError(
+                    "Vous avez déjà une réservation sur ce créneau pour cette date."
+                )
+
+        if tables:
+            occupees = tables_occupees_ids(date_resa, creneau)
+            prises = [t for t in tables if t.pk in occupees]
+            if prises:
+                numeros = ", ".join(str(t.numero) for t in prises)
+                self.add_error(
+                    "tables_choisies",
+                    f"Table(s) {numeros} déjà réservée(s) sur ce créneau. "
+                    "Veuillez choisir une autre table.",
+                )
+            elif places and sum(t.capacite for t in tables) < places:
+                self.add_error(
+                    "tables_choisies",
+                    f"Les tables choisies offrent {sum(t.capacite for t in tables)} "
+                    f"place(s) pour {places} personne(s). Ajoutez une table.",
+                )
+        return cleaned_data
+
 
 class AffectationForm(forms.ModelForm):
        
@@ -59,11 +114,10 @@ class AffectationForm(forms.ModelForm):
             self.reservation = reservation
             super().__init__(*args, **kwargs)
             if reservation is not None:
-                deja_affectees_ids = reservation.affectations.values_list(
-                "table_id", flat=True
-            )
+                # Exclut les tables déjà prises sur ce créneau, par cette réservation
+                # ou par une autre.
                 self.fields["table"].queryset = TableResto.objects.exclude(
-                id__in=deja_affectees_ids
+                id__in=tables_occupees_ids(reservation.date, reservation.creneau_id)
             )
 
 

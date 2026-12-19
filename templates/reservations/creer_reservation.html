@@ -173,13 +173,61 @@
                                     onclick="selectCreneau('{{ creneau.pk }}', '{{ creneau }}', this)"
                                     class="creneau-card py-2.5 px-3.5 rounded-xl border text-sm font-medium transition cursor-pointer {% if form.creneau.value|stringformat:'s' == creneau.pk|stringformat:'s' %}border-amber-500 bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/40{% else %}border-slate-800 bg-[#0d111a] text-slate-300 hover:border-slate-600{% endif %}"
                                 >
-                                    {{ creneau }}
+                                    <span class="block">{{ creneau }}</span>
+                                    <span class="creneau-dispo block text-[11px] font-normal text-slate-400 mt-0.5">…</span>
                                 </button>
                             {% endfor %}
                         </div>
                     {% else %}
                         <div class="p-4 rounded-xl bg-amber-950/30 border border-amber-800/50 text-sm text-amber-300">
                             Aucun créneau disponible pour le moment.
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Sélection de la table -->
+                <div id="tables-section">
+                    <label class="flex items-center gap-2 text-sm text-slate-300 mb-1">
+                        <span class="text-slate-400">🍽️</span>
+                        <span>Quelle table ?</span>
+                    </label>
+                    <p id="tables-aide" class="text-xs text-slate-400 mb-3">
+                        Choisissez d'abord un créneau pour voir les tables libres.
+                    </p>
+
+                    {% if tables_json %}
+                        <div id="tables-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                            {% for t in tables_json %}
+                                <label
+                                    data-table="{{ t.id }}"
+                                    data-capacite="{{ t.capacite }}"
+                                    data-numero="{{ t.numero }}"
+                                    class="table-card relative p-3 rounded-xl border text-center transition border-slate-800 bg-[#0d111a] text-slate-300 opacity-50 cursor-not-allowed"
+                                >
+                                    <input
+                                        type="checkbox"
+                                        name="tables_choisies"
+                                        value="{{ t.id }}"
+                                        class="sr-only table-checkbox"
+                                        {% if t.id|stringformat:'s' in tables_cochees %}checked{% endif %}
+                                        disabled
+                                        onchange="majSelectionTables()"
+                                    >
+                                    <span class="block text-lg font-bold text-white">Table {{ t.numero }}</span>
+                                    <span class="block text-[11px] text-slate-400">{{ t.capacite }} places</span>
+                                    <span class="table-etat block mt-1 text-[11px] font-semibold">—</span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                        <p id="tables-resume" class="text-xs mt-2.5 text-slate-400"></p>
+                        <div class="flex flex-wrap gap-4 mt-2 text-[11px] text-slate-400">
+                            <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 mr-1"></span>Libre</span>
+                            <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-500 mr-1"></span>Votre choix</span>
+                            <span><span class="inline-block w-2.5 h-2.5 rounded-full bg-red-500 mr-1"></span>Déjà réservée</span>
+                        </div>
+                    {% else %}
+                        <div class="p-4 rounded-xl bg-amber-950/30 border border-amber-800/50 text-sm text-amber-300">
+                            Aucune table n'est encore configurée par le restaurant.
                         </div>
                     {% endif %}
                 </div>
@@ -321,6 +369,10 @@
                         <span id="confirm-creneau" class="font-medium text-white">—</span>
                     </div>
                     <div class="flex items-center justify-between px-4 py-3">
+                        <span class="text-slate-400">Table(s)</span>
+                        <span id="confirm-tables" class="font-medium text-white">—</span>
+                    </div>
+                    <div class="flex items-center justify-between px-4 py-3">
                         <span class="text-slate-400">Couverts</span>
                         <span id="confirm-places" class="font-medium text-white">—</span>
                     </div>
@@ -381,6 +433,116 @@
 let currentShortDate = "{{ jours.0|date:'D d M' }}";
 let currentFullDate = "{{ jours.0|date:'l d F Y' }}";
 let currentCreneauText = "";
+const URL_DISPONIBILITES = "{% url 'reservations:disponibilites' %}";
+let occupation = {};  // {id_creneau: [ids des tables prises]} pour la date choisie
+
+function placesDemandees() {
+    return parseInt(document.getElementById("id_nombre_places").value, 10) || 1;
+}
+
+function tablesCochees() {
+    return [...document.querySelectorAll(".table-checkbox:checked")];
+}
+
+function chargerDisponibilites() {
+    const dateVal = document.getElementById("id_date").value;
+    if (!dateVal) return;
+    fetch(`${URL_DISPONIBILITES}?date=${encodeURIComponent(dateVal)}`, {credentials: "same-origin"})
+        .then(r => r.ok ? r.json() : Promise.reject(r))
+        .then(data => {
+            if (data.date !== document.getElementById("id_date").value) return;
+            occupation = data.occupees || {};
+            majCreneaux();
+            majTables();
+        })
+        .catch(() => {
+            document.getElementById("tables-aide").textContent =
+                "Impossible de charger les disponibilités. Réessayez dans un instant.";
+        });
+}
+
+function capaciteLibre(creneauId) {
+    const prises = new Set((occupation[creneauId] || []).map(String));
+    let total = 0;
+    document.querySelectorAll(".table-card").forEach(card => {
+        if (!prises.has(card.dataset.table)) total += parseInt(card.dataset.capacite, 10);
+    });
+    return total;
+}
+
+function majCreneaux() {
+    const places = placesDemandees();
+    document.querySelectorAll(".creneau-card").forEach(btn => {
+        const id = btn.dataset.creneau;
+        const prises = new Set((occupation[id] || []).map(String));
+        const libres = [...document.querySelectorAll(".table-card")]
+            .filter(c => !prises.has(c.dataset.table)).length;
+        const complet = capaciteLibre(id) < places;
+        btn.disabled = complet;
+        btn.classList.toggle("opacity-40", complet);
+        btn.classList.toggle("cursor-not-allowed", complet);
+        btn.querySelector(".creneau-dispo").textContent = complet
+            ? "Complet"
+            : `${libres} table${libres > 1 ? "s" : ""} libre${libres > 1 ? "s" : ""}`;
+        if (complet && document.getElementById("id_creneau").value === id) {
+            document.getElementById("id_creneau").value = "";
+            currentCreneauText = "";
+            btn.classList.remove("border-amber-500", "bg-amber-500/15", "text-amber-300", "ring-1", "ring-amber-500/40");
+            btn.classList.add("border-slate-800", "bg-[#0d111a]", "text-slate-300");
+        }
+    });
+}
+
+function majTables() {
+    const creneauId = document.getElementById("id_creneau").value;
+    const prises = new Set((occupation[creneauId] || []).map(String));
+    document.querySelectorAll(".table-card").forEach(card => {
+        const cb = card.querySelector(".table-checkbox");
+        const etat = card.querySelector(".table-etat");
+        const occupee = !creneauId || prises.has(card.dataset.table);
+        if (occupee) cb.checked = false;
+        cb.disabled = occupee;
+        card.className = "table-card relative p-3 rounded-xl border text-center transition " + (
+            !creneauId ? "border-slate-800 bg-[#0d111a] text-slate-300 opacity-50 cursor-not-allowed"
+            : occupee ? "border-red-900/70 bg-red-950/30 text-slate-500 opacity-60 cursor-not-allowed"
+            : cb.checked ? "border-amber-500 bg-amber-500/15 ring-1 ring-amber-500/40 cursor-pointer"
+            : "border-emerald-800/70 bg-[#0d111a] hover:border-emerald-500 cursor-pointer"
+        );
+        etat.textContent = !creneauId ? "—" : occupee ? "Déjà réservée" : cb.checked ? "Sélectionnée" : "Libre";
+        etat.className = "table-etat block mt-1 text-[11px] font-semibold " + (
+            !creneauId ? "text-slate-500" : occupee ? "text-red-400" : cb.checked ? "text-amber-300" : "text-emerald-400"
+        );
+    });
+    document.getElementById("tables-aide").textContent = creneauId
+        ? "Touchez une ou plusieurs tables libres. Une table déjà réservée sur ce créneau ne peut pas être choisie."
+        : "Choisissez d'abord un créneau pour voir les tables libres.";
+    majResumeTables();
+}
+
+function majSelectionTables() {
+    majTables();
+}
+
+function majResumeTables() {
+    const resume = document.getElementById("tables-resume");
+    if (!resume) return;
+    const cochees = tablesCochees();
+    const capacite = cochees.reduce((s, cb) => s + parseInt(cb.closest(".table-card").dataset.capacite, 10), 0);
+    const places = placesDemandees();
+    if (!cochees.length) {
+        resume.textContent = "";
+    } else if (capacite < places) {
+        resume.className = "text-xs mt-2.5 text-amber-300";
+        resume.textContent = `${capacite} place(s) sélectionnée(s) pour ${places} personne(s) : ajoutez une table.`;
+    } else {
+        resume.className = "text-xs mt-2.5 text-emerald-400";
+        resume.textContent = `${capacite} place(s) sélectionnée(s) pour ${places} personne(s).`;
+    }
+}
+
+function texteTables() {
+    return tablesCochees().map(cb => "Table " + cb.closest(".table-card").dataset.numero).join(", ");
+}
 
 function setActiveCard(selector, activeEl) {
     document.querySelectorAll(selector).forEach(el => {
@@ -394,6 +556,8 @@ function setActiveCard(selector, activeEl) {
 function selectPlaces(val, el) {
     document.getElementById("id_nombre_places").value = val;
     setActiveCard(".places-card", el);
+    majCreneaux();
+    majTables();
 }
 
 function selectDate(isoDate, el) {
@@ -402,12 +566,18 @@ function selectDate(isoDate, el) {
     currentFullDate = el.dataset.fullLabel;
     document.getElementById("selected-date-caption").textContent = currentFullDate;
     setActiveCard(".date-card", el);
+    document.querySelectorAll(".table-checkbox").forEach(cb => cb.checked = false);
+    occupation = {};
+    majTables();
+    chargerDisponibilites();
 }
 
 function selectCreneau(id, text, el) {
     document.getElementById("id_creneau").value = id;
     currentCreneauText = text;
     setActiveCard(".creneau-card", el);
+    document.querySelectorAll(".table-checkbox").forEach(cb => cb.checked = false);
+    majTables();
 }
 
 function goStep(stepNumber) {
@@ -415,6 +585,16 @@ function goStep(stepNumber) {
         const creneauVal = document.getElementById("id_creneau").value;
         if (!creneauVal) {
             alert("Veuillez choisir un créneau horaire avant de continuer.");
+            return;
+        }
+        const cochees = tablesCochees();
+        if (!cochees.length) {
+            alert("Veuillez choisir au moins une table libre.");
+            return;
+        }
+        const capacite = cochees.reduce((s, cb) => s + parseInt(cb.closest(".table-card").dataset.capacite, 10), 0);
+        if (capacite < placesDemandees()) {
+            alert(`Les tables choisies offrent ${capacite} place(s) pour ${placesDemandees()} personne(s). Ajoutez une table.`);
             return;
         }
     }
@@ -460,7 +640,7 @@ function goStep(stepNumber) {
 
     if (stepNumber === 2) {
         document.getElementById("banner-summary").textContent =
-            `${currentShortDate} · ${currentCreneauText} · ${places} pers.`;
+            `${currentShortDate} · ${currentCreneauText} · ${places} pers. · ${texteTables()}`;
     }
 
     if (stepNumber === 3) {
@@ -471,6 +651,7 @@ function goStep(stepNumber) {
 
         document.getElementById("confirm-date").textContent = currentFullDate;
         document.getElementById("confirm-creneau").textContent = currentCreneauText;
+        document.getElementById("confirm-tables").textContent = texteTables();
         document.getElementById("confirm-places").textContent = `${places} personne(s)`;
         document.getElementById("confirm-nom").textContent = `${prenom} ${nom}`;
         document.getElementById("confirm-telephone").textContent = tel;
@@ -483,6 +664,15 @@ document.addEventListener("DOMContentLoaded", () => {
     if (activeCreneauBtn) {
         currentCreneauText = activeCreneauBtn.dataset.creneauText;
     }
+    const activeDateBtn = document.querySelector(".date-card.border-amber-500");
+    if (activeDateBtn) {
+        currentShortDate = activeDateBtn.dataset.shortLabel;
+        currentFullDate = activeDateBtn.dataset.fullLabel;
+        document.getElementById("selected-date-caption").textContent = currentFullDate;
+    }
+    chargerDisponibilites();
+    // Rafraîchit les disponibilités régulièrement : un autre client peut réserver entre-temps.
+    setInterval(chargerDisponibilites, 30000);
 });
 </script>
 {% endblock %}
